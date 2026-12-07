@@ -1,0 +1,257 @@
+"""Datenmodell. Alles hängt an einem Fahrzeug, das Fahrzeug an einem Konto."""
+from datetime import date, datetime
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .clock import utcnow
+from .database import Base
+
+
+def _now() -> datetime:
+    return utcnow()
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(10), default="user")
+    active: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    token_version: Mapped[int | None] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    ntfy_topic: Mapped[str | None] = mapped_column(String(200))
+    reminders: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    last_vehicle_id: Mapped[int | None] = mapped_column(Integer)  # für „Erfassen“ vorausgewählt
+
+    vehicles: Mapped[list["Vehicle"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class Vehicle(Base):
+    __tablename__ = "vehicles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    make: Mapped[str | None] = mapped_column(String(80))
+    model: Mapped[str | None] = mapped_column(String(80))
+    variant: Mapped[str | None] = mapped_column(String(120))
+    body: Mapped[str] = mapped_column(String(20), default="kombi")
+    fuel: Mapped[str] = mapped_column(String(20), default="benzin")
+    transmission: Mapped[str] = mapped_column(String(20), default="manuell")
+    year: Mapped[int | None] = mapped_column(Integer)
+    first_registration: Mapped[date | None] = mapped_column(Date)
+    plate: Mapped[str | None] = mapped_column(String(20))
+    vin: Mapped[str | None] = mapped_column(String(17))
+    engine_code: Mapped[str | None] = mapped_column(String(20))
+    power_kw: Mapped[int | None] = mapped_column(Integer)
+    tank_liters: Mapped[float | None] = mapped_column(Float)
+    purchase_date: Mapped[date | None] = mapped_column(Date)
+    purchase_price: Mapped[float | None] = mapped_column(Float)
+    purchase_km: Mapped[int | None] = mapped_column(Integer)
+    sold_date: Mapped[date | None] = mapped_column(Date)
+    sale_price: Mapped[float | None] = mapped_column(Float)
+    notes: Mapped[str | None] = mapped_column(Text)
+    position: Mapped[int | None] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    # OBD: Schlüssel nur als SHA-256-Wert, die letzten Werte zum schnellen Anzeigen
+    obd_token_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    obd_token_hint: Mapped[str | None] = mapped_column(String(8))
+    obd_last_seen: Mapped[datetime | None] = mapped_column(DateTime)
+    obd_latest: Mapped[dict | None] = mapped_column(JSON)
+    obd_battery_notified: Mapped[str | None] = mapped_column(String(10))
+
+    user: Mapped[User] = relationship(back_populates="vehicles")
+    items: Mapped[list["ServiceItem"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    services: Mapped[list["ServiceEvent"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    fuel_entries: Mapped[list["FuelEntry"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    expenses: Mapped[list["Expense"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    readings: Mapped[list["OdometerReading"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    tire_sets: Mapped[list["TireSet"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    dtcs: Mapped[list["DtcEntry"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    trips: Mapped[list["Trip"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    samples: Mapped[list["ObdSample"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+
+
+class OdometerReading(Base):
+    """Kilometerstand ohne anderen Anlass (Lücken füllen) oder als Tageswert aus OBD."""
+    __tablename__ = "odometer_readings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+    km: Mapped[int] = mapped_column(Integer)
+    source: Mapped[str] = mapped_column(String(10), default="manual")
+    note: Mapped[str | None] = mapped_column(String(300))
+    vehicle: Mapped[Vehicle] = relationship(back_populates="readings")
+
+
+class ServiceItem(Base):
+    """Ein Punkt im Wartungsplan (Ölwechsel, HU, Zahnriemen …) mit Intervall nach km und/oder Monaten."""
+    __tablename__ = "service_items"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    key: Mapped[str] = mapped_column(String(30), default="custom")
+    title: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(10), default="service")  # service | deadline
+    interval_km: Mapped[int | None] = mapped_column(Integer)
+    interval_months: Mapped[int | None] = mapped_column(Integer)
+    # Ausgangspunkt ohne Werkstatt-Eintrag (z. B. „zuletzt gemacht bei 180.000 km“)
+    base_date: Mapped[date | None] = mapped_column(Date)
+    base_km: Mapped[int | None] = mapped_column(Integer)
+    # Feste Fälligkeit, z. B. HU laut Plakette. Gilt, solange kein späterer Eintrag existiert.
+    due_date: Mapped[date | None] = mapped_column(Date)
+    hint: Mapped[str | None] = mapped_column(Text)
+    active: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    position: Mapped[int | None] = mapped_column(Integer, default=0)
+    notified_status: Mapped[str | None] = mapped_column(String(10))
+
+    vehicle: Mapped[Vehicle] = relationship(back_populates="items")
+    links: Mapped[list["ServiceLink"]] = relationship(back_populates="item", cascade="all, delete-orphan")
+
+
+class ServiceEvent(Base):
+    """Ein Werkstattbesuch oder eine eigene Wartung. Erledigt einen oder mehrere Planpunkte."""
+    __tablename__ = "service_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+    odometer: Mapped[int | None] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(200))
+    workshop: Mapped[str | None] = mapped_column(String(120))
+    cost: Mapped[float | None] = mapped_column(Float)
+    note: Mapped[str | None] = mapped_column(Text)
+    document_url: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    vehicle: Mapped[Vehicle] = relationship(back_populates="services")
+    links: Mapped[list["ServiceLink"]] = relationship(back_populates="event", cascade="all, delete-orphan")
+
+
+class ServiceLink(Base):
+    __tablename__ = "service_links"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("service_events.id"), index=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("service_items.id"), index=True)
+    event: Mapped[ServiceEvent] = relationship(back_populates="links")
+    item: Mapped[ServiceItem] = relationship(back_populates="links")
+
+
+class FuelEntry(Base):
+    __tablename__ = "fuel_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+    odometer: Mapped[int] = mapped_column(Integer)
+    liters: Mapped[float] = mapped_column(Float)
+    total_cost: Mapped[float | None] = mapped_column(Float)
+    full: Mapped[bool] = mapped_column(Boolean, default=True)
+    missed: Mapped[bool] = mapped_column(Boolean, default=False)  # davor wurde eine Tankung nicht erfasst
+    station: Mapped[str | None] = mapped_column(String(120))
+    note: Mapped[str | None] = mapped_column(String(300))
+    vehicle: Mapped[Vehicle] = relationship(back_populates="fuel_entries")
+
+
+class Expense(Base):
+    __tablename__ = "expenses"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+    category: Mapped[str] = mapped_column(String(20))
+    amount: Mapped[float] = mapped_column(Float)
+    odometer: Mapped[int | None] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(300))
+    document_url: Mapped[str | None] = mapped_column(String(500))
+    vehicle: Mapped[Vehicle] = relationship(back_populates="expenses")
+
+
+class TireSet(Base):
+    __tablename__ = "tire_sets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    season: Mapped[str] = mapped_column(String(10), default="sommer")  # sommer | winter | ganzjahr
+    brand: Mapped[str | None] = mapped_column(String(60))
+    model: Mapped[str | None] = mapped_column(String(80))
+    size: Mapped[str | None] = mapped_column(String(30))
+    dot: Mapped[str | None] = mapped_column(String(4))  # KKJJ: Kalenderwoche und Jahr der Herstellung
+    on_rims: Mapped[bool | None] = mapped_column(Boolean, default=False)
+    storage: Mapped[str | None] = mapped_column(String(120))
+    retired: Mapped[bool | None] = mapped_column(Boolean, default=False)
+    note: Mapped[str | None] = mapped_column(String(300))
+    vehicle: Mapped[Vehicle] = relationship(back_populates="tire_sets")
+    mounts: Mapped[list["TireMount"]] = relationship(back_populates="tire_set", cascade="all, delete-orphan",
+                                                     order_by="TireMount.from_date")
+    treads: Mapped[list["TireTread"]] = relationship(back_populates="tire_set", cascade="all, delete-orphan",
+                                                     order_by="TireTread.date")
+
+
+class TireMount(Base):
+    __tablename__ = "tire_mounts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tire_set_id: Mapped[int] = mapped_column(ForeignKey("tire_sets.id"), index=True)
+    from_date: Mapped[date] = mapped_column(Date)
+    from_km: Mapped[int | None] = mapped_column(Integer)
+    to_date: Mapped[date | None] = mapped_column(Date)
+    to_km: Mapped[int | None] = mapped_column(Integer)
+    tire_set: Mapped[TireSet] = relationship(back_populates="mounts")
+
+
+class TireTread(Base):
+    __tablename__ = "tire_treads"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tire_set_id: Mapped[int] = mapped_column(ForeignKey("tire_sets.id"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+    mm: Mapped[float] = mapped_column(Float)  # geringste gemessene Profiltiefe
+    tire_set: Mapped[TireSet] = relationship(back_populates="treads")
+
+
+class DtcEntry(Base):
+    __tablename__ = "dtc_entries"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+    code: Mapped[str] = mapped_column(String(20))
+    description: Mapped[str | None] = mapped_column(String(300))
+    module: Mapped[str | None] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(10), default="open")  # open | fixed | ignored
+    source: Mapped[str] = mapped_column(String(10), default="manual")  # manual | carly | obd
+    odometer: Mapped[int | None] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(Text)
+    vehicle: Mapped[Vehicle] = relationship(back_populates="dtcs")
+
+
+class ObdSample(Base):
+    __tablename__ = "obd_samples"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime, index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+    vehicle: Mapped[Vehicle] = relationship(back_populates="samples")
+
+
+class Trip(Base):
+    __tablename__ = "trips"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    start_ts: Mapped[datetime] = mapped_column(DateTime, index=True)
+    end_ts: Mapped[datetime] = mapped_column(DateTime)
+    start_km: Mapped[float | None] = mapped_column(Float)
+    end_km: Mapped[float | None] = mapped_column(Float)
+    distance_km: Mapped[float] = mapped_column(Float, default=0.0)
+    max_speed: Mapped[float | None] = mapped_column(Float)
+    samples: Mapped[int] = mapped_column(Integer, default=0)
+    purpose: Mapped[str | None] = mapped_column(String(12))  # privat | beruflich | arbeitsweg
+    note: Mapped[str | None] = mapped_column(String(300))
+    source: Mapped[str] = mapped_column(String(10), default="obd")
+    vehicle: Mapped[Vehicle] = relationship(back_populates="trips")

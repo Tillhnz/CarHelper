@@ -1,0 +1,167 @@
+# CarHelper
+
+Das Bordbuch für die eigenen Autos, selbst gehostet: Was steht als Nächstes an, was kostet das Auto, und was ist
+mit ihm passiert? Der Bruder von [BikeHelper](https://github.com/Tillhnz/Bikehelper), mit demselben Unterbau
+(FastAPI, PostgreSQL, React, Docker, Proxmox-LXC) und einer eigenen, autospezifischen Oberfläche.
+
+Warum es so aussieht, wie es aussieht, steht in [docs/DESIGN.md](docs/DESIGN.md).
+
+![Cockpit](docs/screenshots/cockpit-hell.png)
+
+<img src="docs/screenshots/erfassen-handy.png" alt="Erfassen auf dem Handy" width="300"> <img src="docs/screenshots/cockpit-dunkel.png" alt="Cockpit dunkel" width="520">
+
+*Die Bilder zeigen erfundene Beispieldaten.*
+
+## Was es kann
+
+- **Cockpit:** Kilometerstand, „Als Nächstes“ (nach Dringlichkeit sortiert), HU-Plakette in ihrer echten
+  Jahresfarbe, Verbrauch, Kosten, Reifen und OBD-Zustand für das gewählte Fahrzeug.
+- **Wartungsplan, der zum Auto passt:** Beim Anlegen entsteht ein Plan nach Antrieb, Getriebe und Bauform –
+  Diesel bekommt Kraftstofffilter, Automatik das Getriebeöl, ein Camper Gasprüfung, Dichtigkeitsprüfung,
+  Frischwasser und Aufbaubatterie. Jeder Punkt hat ein Intervall nach km und/oder Monaten.
+- **Kilometer werden zu Daten:** Aus der eigenen Fahrleistung rechnet CarHelper jedes km-Ziel in ein
+  voraussichtliches Datum um („~ Mitte Februar“). Bald fällig heißt: voraussichtlich innerhalb von 30 Tagen
+  (Fristen: 6 Wochen).
+- **Werkstatt-Einträge** haken einen oder mehrere Planpunkte auf einmal ab, mit Kosten, Werkstatt und Link zum
+  Beleg (z. B. in Paperless-ngx).
+- **Tanken** mit Verbrauch von voll zu voll. Eine vergessene Tankung markierst du, dann zählt der Abschnitt nicht,
+  statt den Schnitt zu verfälschen.
+- **Kosten** nach Art, je Monat und je Kilometer; Tanken und Werkstatt zählen automatisch mit.
+- **Reifensätze** mit Montagezeiten (Kilometer je Satz), Profiltiefe, DOT-Alter und Saisonhinweis.
+- **Fehlercodes** aus Carly oder der Werkstatt, allgemeine OBD-Codes werden gedeutet.
+- **Fahrzeugakte:** druckfertige Geschichte mit Wartung, Reifen, Fehlercodes und Kosten – fürs Verkaufen.
+- **Logbuch** über alle Fahrzeuge, **Auswertung** mit Kosten je Monat, Verbrauch und Fahrleistung.
+- **Erinnerungen** per ntfy, einmal am Tag, jeder Punkt nur einmal je Stufe.
+- **OBD-Anbindung** (siehe unten): Live-Werte, Fahrten, Kilometerstand, Batteriewächter.
+- Mehrere Fahrzeuge, verkaufte wandern ins Archiv. Hell und dunkel. Installierbar als App (PWA).
+
+Der Kilometerstand braucht keine eigene Pflege: Jeder Eintrag mit Kilometerstand (Tanken, Werkstatt, Kosten,
+Reifenwechsel, OBD) hält ihn aktuell.
+
+## OBD
+
+Der Carly Universal Adapter ist an die Carly-App gebunden und lässt sich nicht von fremder Software lesen.
+CarHelper nimmt deshalb Daten von offenen Adaptern an, ohne sich auf ein Gerät festzulegen.
+
+1. Fahrzeug öffnen → Reiter „OBD“ → „Schlüssel erzeugen“. Der Schlüssel erscheint nur einmal.
+2. Den Adapter an `https://<deine-adresse>/api/obd/ingest` senden lassen, mit dem Schlüssel als Bearer-Token
+   (alternativ Kopfzeile `X-Device-Token` oder `?token=`).
+
+**WiCAN Pro:** CAN-Modus AutoPID, im Reiter „Automate“ Grouping einschalten, ein HTTPS-Ziel mit Bearer-Token
+anlegen, Cycle 5000–10000 ms. Der WiCAN schickt `{"autopid_data": {…}}`.
+
+**Andere Quellen** (eigenes Skript, Home-Assistant-Automation) schicken eins dieser Formate, einzeln oder als Liste:
+
+```json
+{"ts": "2026-12-07T08:00:00Z", "values": {"SPEED": 52, "ENGINE_RPM": 1800, "BATTERY_VOLTAGE": 14.1, "ODOMETER": 201000}}
+{"speed": 52, "rpm": 1800, "battery_v": 14.1}
+```
+
+Übliche Namen für Geschwindigkeit, Drehzahl, Kühlmitteltemperatur, Bordspannung, Kilometerstand, Tankfüllung,
+Außentemperatur und Position werden erkannt, egal in welcher Schreibweise (`obd.py`, `ALIASES`). Andere
+Zahlenwerte bleiben unter ihrem Namen erhalten.
+
+- **Fahrten:** Motor läuft (Drehzahl oder Tempo > 0) und der letzte Messpunkt ist weniger als 5 Minuten alt →
+  die Fahrt geht weiter, sonst beginnt eine neue. Strecke aus dem Kilometerstand, sonst aus dem Tempo.
+  Jeder Fahrt lässt sich ein Zweck geben (privat, beruflich, Arbeitsweg).
+- **Kilometerstand:** Liefert der Adapter ihn, wird er einmal am Tag übernommen.
+- **Batteriewächter:** Steht das Auto und fällt die Ruhespannung unter 12,2 V (schwach) oder 11,9 V (fast leer),
+  zeigt das Cockpit eine Warnung und ntfy meldet es einmal.
+- Einzelne Messpunkte bleiben 90 Tage (`OBD_RETENTION_DAYS`), Fahrten dauerhaft.
+
+Ein Fahrtenbuch fürs Finanzamt ist das noch nicht: Dafür muss es zeitnah, vollständig und gegen unbemerkte
+Änderungen geschützt sein. Das ist der nächste Schritt (siehe DESIGN.md).
+
+## Wartungsplan: Richtwerte
+
+| Punkt | Intervall | gilt für |
+|---|---|---|
+| Hauptuntersuchung | 24 Monate (Termin von der Plakette) | alle |
+| Versicherung prüfen | jährlich | alle |
+| Ölwechsel mit Filter | 15.000 km oder 12 Monate | Verbrenner |
+| Inspektion | 30.000 km oder 24 Monate | alle |
+| Bremsflüssigkeit | 24 Monate | alle |
+| Bremsen prüfen | 20.000 km oder 12 Monate | alle |
+| Innenraumfilter | 15.000 km oder 12 Monate | alle |
+| Luftfilter | 60.000 km oder 4 Jahre | Verbrenner |
+| Kraftstofffilter | 60.000 km oder 4 Jahre | Diesel |
+| Zündkerzen | 60.000 km oder 4 Jahre | Benzin, Hybrid, Gas |
+| Zahnriemen mit Wasserpumpe | laut Serviceplan eintragen | Verbrenner |
+| Getriebeöl Automatik | 60.000 km | Automatik |
+| Kühlmittel, Starterbatterie, Wischer | jährlich | alle |
+| Klimaservice | 24 Monate | alle |
+| Gasprüfung (G 607) | 24 Monate | Camper |
+| Dichtigkeitsprüfung Wohnaufbau, Frischwasser, Aufbaubatterie | jährlich | Camper |
+
+Das sind Richtwerte für ältere und mittelalte Pkw. Maßgeblich ist der Serviceplan des Herstellers (LongLife,
+Motorkennbuchstabe). Jeder Wert lässt sich am Planpunkt ändern. Die HU-Plakettenfarben folgen dem
+Sechs-Jahres-Zyklus (2025 orange, 2026 blau, 2027 gelb, 2028 braun, 2029 rosa, 2030 grün).
+
+## Installation
+
+### Proxmox: als LXC-Container (ein Befehl)
+
+Auf dem Proxmox-Host als root:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Tillhnz/CarHelper/main/proxmox/carhelper-lxc.sh)"
+```
+
+Legt einen Debian-12-Container mit Docker an und installiert CarHelper darin. Optionen wie `CT_ID`, `CT_RAM`,
+`CT_IP` stehen am Anfang des Skripts.
+
+### Auf einem Server mit Docker
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Tillhnz/CarHelper/main/install.sh | bash
+```
+
+Danach im Ordner `~/CarHelper`:
+
+| Befehl | Wirkung |
+|---|---|
+| `./install.sh update` | neueste Version holen und neu starten |
+| `./install.sh url https://car.example.de` | öffentliche Adresse setzen |
+| `./install.sh unlock` / `lock` | weitere Konten erlauben / sperren |
+| `./install.sh backup` / `restore <datei>` | Datenbank sichern / zurückspielen |
+| `./install.sh backup-dir /mnt/nas/carhelper` | Sicherungen auf eine Freigabe legen |
+| `./install.sh backup-key` | Sicherungen mit age verschlüsseln |
+| `./install.sh logs` | Protokolle |
+
+### Reverse Proxy (Nginx Proxy Manager)
+
+Proxy Host auf die Container-Adresse, Port 8080, SSL an. Danach `./install.sh url https://…` ausführen, damit die
+OBD-Seite die richtige Adresse für den Adapter anzeigt.
+
+### In Home Assistant einbetten
+
+`FRAME_ANCESTORS` in der `.env` auf die Adressen setzen, unter denen du Home Assistant öffnest, dann
+`./install.sh update`. Ohne Eintrag verbietet CarHelper das Einbetten.
+
+## Entwicklung
+
+```bash
+# Backend
+cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
+uvicorn app.main:app --reload          # SQLite, ohne weitere Einrichtung
+pytest -q
+
+# Frontend (leitet /api an localhost:8000 weiter)
+cd frontend && npm install && npm run dev
+```
+
+## Struktur
+
+```
+backend/app/
+  models.py      Datenmodell: Fahrzeug, Planpunkt, Werkstatt, Tanken, Kosten, Reifen, Fehlercodes, OBD
+  services.py    Rechenlogik: Kilometerstand, Fahrleistung, Fälligkeiten, Verbrauch, Kosten, Reifen
+  catalog.py     Standard-Wartungsplan, Kostenarten, Fehlercode-Deutung
+  obd.py         OBD-Formate, Normalisierung, Fahrtenerkennung, Batterie
+  notify.py      Erinnerungen per ntfy
+  routers/       API
+frontend/src/
+  pages/         Cockpit, Fahrzeuge, Fahrzeugseite, Akte, Logbuch, Auswertung, Einstellungen
+  components/    Erfassen-Blatt, Formulare, Diagramme, Kennzeichen, Plakette
+docs/DESIGN.md   Designkonzept
+```

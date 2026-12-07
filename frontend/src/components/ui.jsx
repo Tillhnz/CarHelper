@@ -1,0 +1,159 @@
+import { useEffect, useRef, useState } from "react";
+import { STATUS_LABEL, plateParts } from "../format.js";
+
+// ---------- Symbole: schlichte Linien, 1.8 px, currentColor ----------
+
+const P = {
+  cockpit: "M4 15a8 8 0 1 1 16 0M12 15l4-5M3 19h18",
+  car: "M5 16h14M3.5 16v-3.2L5.6 8A2 2 0 0 1 7.4 7h9.2a2 2 0 0 1 1.8 1l2.1 4.8V16M7 16v2M17 16v2M7.5 12.5h.01M16.5 12.5h.01M4 12h16",
+  plus: "M12 5v14M5 12h14",
+  log: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  chart: "M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  fuel: "M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M3 20h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M7 8h4",
+  wrench: "M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.3-.6-.6-2.3z",
+  euro: "M17 6.5A6.5 6.5 0 1 0 17 17.5M5 10h9M5 14h9",
+  odo: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 12l3.5-3.5M8 16h8",
+  alert: "M12 4 2.5 20h19L12 4zM12 10v4M12 17h.01",
+  tire: "M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v6M12 15v6M3 12h6M15 12h6",
+  plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4",
+  check: "M5 12.5 10 17 19 7",
+  back: "M15 5l-7 7 7 7",
+  print: "M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z",
+  battery: "M3 8h15v8H3zM21 11v2M6 11v2M10 11v2",
+};
+
+export function Icon({ name, size = 20, ...rest }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...rest}>
+      <path d={P[name]} />
+    </svg>
+  );
+}
+
+// ---------- Kennzeichen ----------
+
+export function Plate({ plate, size }) {
+  const parts = plateParts(plate);
+  if (!parts) return <span className="plate-none">ohne Kennzeichen</span>;
+  return (
+    <span className={`plate${size ? " " + size : ""}`} aria-label={`Kennzeichen ${plate}`}>
+      <span className="plate-eu"><i />D</span>
+      <span className="plate-text">{parts.map((p, i) => <span key={i}>{p}</span>)}</span>
+    </span>
+  );
+}
+
+// ---------- HU-Plakette: Jahresfarbe, Fälligkeitsmonat oben, Jahr in der Mitte ----------
+
+const PLAKETTE = {
+  orange: ["#F07D1E", "#2A1300"], blau: ["#3B82D6", "#06162A"], gelb: ["#F5D016", "#2A2300"],
+  braun: ["#9A6A3F", "#FFF4E8"], rosa: ["#F2A2C0", "#3A0E1E"], gruen: ["#3FA65A", "#04210D"],
+};
+export const PLAKETTE_NAME = { orange: "orange", blau: "blau", gelb: "gelb", braun: "braun", rosa: "rosa", gruen: "grün" };
+
+export function Plakette({ year, month, color, size = 84 }) {
+  const [fill, ink] = PLAKETTE[color] || ["#bbb", "#111"];
+  const r = 46;
+  const nums = Array.from({ length: 12 }, (_, i) => i + 1);
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img"
+      aria-label={`HU-Plakette ${PLAKETTE_NAME[color] || ""}, fällig ${month}/${year}`}>
+      <circle cx="50" cy="50" r={r} fill={fill} stroke="rgba(0,0,0,.25)" strokeWidth="1" />
+      <circle cx="50" cy="50" r="27" fill="none" stroke={ink} strokeOpacity=".35" strokeWidth=".8" />
+      {nums.map((n) => {
+        const a = ((n - month) * 30 - 90) * (Math.PI / 180);
+        const x = 50 + 37 * Math.cos(a);
+        const y = 50 + 37 * Math.sin(a);
+        const top = n === month;
+        return (
+          <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central" fill={ink}
+            fontFamily="Barlow Semi Condensed, Barlow, sans-serif" fontWeight={top ? 700 : 600} fontSize={top ? 13 : 9.5}>{n}</text>
+        );
+      })}
+      <text x="50" y="51" textAnchor="middle" dominantBaseline="central" fill={ink}
+        fontFamily="Barlow Semi Condensed, Barlow, sans-serif" fontWeight="700" fontSize="24">{String(year % 100).padStart(2, "0")}</text>
+    </svg>
+  );
+}
+
+// ---------- Zustand (nie nur Farbe: immer mit Text) ----------
+
+export function Status({ status, label }) {
+  return <span className={`status ${status}`}>{label ?? STATUS_LABEL[status] ?? status}</span>;
+}
+
+// ---------- Blatt / Dialog ----------
+
+export function Sheet({ title, onClose, children, labelledBy = "sheet-title" }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const prev = document.activeElement;
+    const onKey = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    const first = ref.current?.querySelector("input, select, textarea, button:not(.sheet-close)");
+    first?.focus({ preventScroll: true });
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+      prev?.focus?.();
+    };
+  }, [onClose]);
+  return (
+    <div className="scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={labelledBy} ref={ref}>
+        <div className="sheet-head">
+          <h2 id={labelledBy}>{title}</h2>
+          <button className="sheet-close" onClick={onClose} aria-label="Schließen">×</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Felder ----------
+
+export function Field({ label, hint, children, className = "" }) {
+  return (
+    <label className={`field ${className}`}>
+      <span>{label}</span>
+      {children}
+      {hint && <span className="hint">{hint}</span>}
+    </label>
+  );
+}
+
+export function UnitInput({ unit, ...props }) {
+  return (
+    <span className="unit">
+      <input {...props} />
+      <span>{unit}</span>
+    </span>
+  );
+}
+
+export function Segmented({ value, onChange, options, label }) {
+  return (
+    <div className="segmented" role="group" aria-label={label}>
+      {options.map(([v, l]) => (
+        <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Formularzustand mit einfachem Setter: const [f, set] = useForm({...}); set("km")(e) */
+export function useForm(initial) {
+  const [f, setF] = useState(initial);
+  const set = (key) => (e) => {
+    const v = e && e.target ? (e.target.type === "checkbox" ? e.target.checked : e.target.value) : e;
+    setF((old) => ({ ...old, [key]: v }));
+  };
+  return [f, set, setF];
+}
+
+export const numOrNull = (v) => (v === "" || v == null ? null : Number(String(v).replace(",", ".")));
+export const strOrNull = (v) => (v == null || String(v).trim() === "" ? null : String(v).trim());
