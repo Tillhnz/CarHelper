@@ -39,7 +39,7 @@ export default function Logbook() {
   return (
     <>
       <div className="page-head"><div><h1>Logbuch</h1><p>Alles, was mit deinen Fahrzeugen passiert ist.</p></div></div>
-      <div style={{ display: "flex", gap: "0.8rem", flexWrap: "wrap", marginBottom: "1.4rem", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: "0.8rem", flexWrap: "wrap", marginBottom: "0.4rem", alignItems: "center" }}>
         <Segmented label="Art" value={type} onChange={(x) => setParam("type", x)} options={TYPES} />
         {multi && (
           <select aria-label="Fahrzeug" value={vehicle} onChange={(e) => setParam("vehicle", e.target.value)} style={{ width: "auto", minHeight: 36 }}>
@@ -52,8 +52,8 @@ export default function Logbook() {
         <div className="empty"><h3>Noch nichts im Logbuch</h3><p>Tanken, Werkstatt und Kosten erscheinen hier, sobald du sie erfasst.</p>
           <button className="btn primary" onClick={() => capture()}>Erfassen</button></div>
       ) : groups.map((g) => (
-        <section key={g.m} style={{ marginBottom: "1.6rem" }}>
-          <h3 style={{ marginBottom: "0.4rem" }}>{fmtMonth(g.m + "-01")}</h3>
+        <section key={g.m}>
+          <h3 className="month-head">{fmtMonth(g.m + "-01")}</h3>
           <ul className="rows">
             {g.rows.map((r) => (
               <li key={`${r.type}-${r.id}`}>
@@ -62,7 +62,7 @@ export default function Logbook() {
                   <span className="main-col">
                     <span className="title">{r.title}</span>{r.detail && <span className="muted"> · {r.detail}</span>}
                     <span className="sub" style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
-                      {fmtDate(r.date)}{r.odometer != null && <span className="num">{fmtKm(r.odometer)} km</span>}{r.sub && <span>{r.sub}</span>}
+                      {fmtDate(r.date)}{r.odometer != null && <span className="tab">{fmtKm(r.odometer)} km</span>}{r.sub && <span>{r.sub}</span>}
                       {multi && !vehicle && (r.plate ? <Plate plate={r.plate} size="sm" /> : <span>{r.vehicle_name}</span>)}
                     </span>
                   </span>

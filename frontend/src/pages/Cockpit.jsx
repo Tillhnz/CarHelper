@@ -1,226 +1,310 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api.js";
 import { Loading, useData, useLoad } from "../components/feedback.jsx";
-import { Icon, Plakette, PLAKETTE_NAME, Plate, Segmented, Status } from "../components/ui.jsx";
+import { Icon, Plakette, PLAKETTE_NAME, Plate, Segmented, Status, VehicleArt } from "../components/ui.jsx";
 import { dueText, fmtDate, fmtDateShort, fmtEur, fmtKm, fmtMonth, fmtNum, intervalText, relDays } from "../format.js";
-import { useState } from "react";
 
 const SEASON = { sommer: "Sommerreifen", winter: "Winterreifen", ganzjahr: "Ganzjahresreifen" };
-const TYPE_ICON = { fuel: "fuel", service: "wrench", expense: "euro" };
 
 export default function Cockpit() {
   const [vid, setVid] = useState(null);
   const { data, error } = useLoad(() => api.get(`/cockpit${vid ? `?vehicle_id=${vid}` : ""}`), [vid]);
   if (!data) return <Loading error={error} />;
   if (!data.vehicle) return <Welcome />;
-
-  const v = data.vehicle;
   const choose = (id) => { setVid(id); api.post(`/vehicles/${id}/select`).catch(() => {}); };
+  const v = data.vehicle;
   return (
-    <>
-      <div className="cockpit-head">
-        <Plate plate={v.plate} size="lg" />
-        <div>
-          <h1>{v.name}</h1>
-          <span className="muted">{[v.make, v.model, v.variant].filter(Boolean).join(" ") || v.body_label}</span>
-        </div>
-        {data.vehicles.length > 1 && (
-          <div className="switch">
-            {data.vehicles.length <= 3 ? (
-              <Segmented label="Fahrzeug wechseln" value={v.id} onChange={choose}
-                options={data.vehicles.map((x) => [x.id, x.name])} />
-            ) : (
-              <select aria-label="Fahrzeug wechseln" value={v.id} onChange={(e) => choose(Number(e.target.value))}>
-                {data.vehicles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
-            )}
-          </div>
-        )}
-      </div>
-
-      <Odometer v={v} />
-      <Alerts data={data} />
-
-      <div className="cockpit-grid">
-        <section className="area-next" aria-labelledby="next-h">
-          <div className="section-head">
-            <h2 id="next-h">Als Nächstes</h2>
-            <Link to={`/vehicles/${v.id}`}>Ganzer Wartungsplan</Link>
-          </div>
-          <NextList items={data.next} vehicle={v} />
-        </section>
-        <div className="area-gauges"><Gauges data={data} /></div>
-        {data.recent.length > 0 && (
-          <section className="area-recent">
-            <div className="section-head"><h2>Zuletzt</h2><Link to={`/log?vehicle=${v.id}`}>Logbuch</Link></div>
-            <ul className="rows">
-              {data.recent.map((r, i) => (
-                <li key={i} className="row">
-                  <span className="type-dot"><Icon name={TYPE_ICON[r.type]} size={18} /></span>
-                  <span className="main-col"><span className="title">{r.title}</span><br /><span className="sub">{fmtDate(r.date)}</span></span>
-                  <span className="right amount">{r.amount != null ? fmtEur(r.amount) : ""}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </>
+    <div className="bento">
+      <CarTile data={data} onChoose={choose} />
+      <UrgentTile data={data} />
+      <NextServiceTile data={data} />
+      <HuTile data={data} />
+      <ConsumptionTile data={data} />
+      <CostTile data={data} />
+      <ObdTile v={v} />
+      <TireTile data={data} />
+      <NextList data={data} />
+      <RecentTile data={data} />
+    </div>
   );
 }
 
 function Welcome() {
   const navigate = useNavigate();
   return (
-    <div style={{ maxWidth: 620, margin: "3rem auto" }}>
-      <h1>Willkommen bei CarHelper</h1>
-      <p className="muted" style={{ fontSize: "1.1rem", marginTop: "0.8rem" }}>
-        Leg dein Auto an. CarHelper erstellt einen Wartungsplan, der zu Antrieb, Getriebe und Bauform passt, und rechnet
-        jede Kilometer-Fälligkeit aus deiner Fahrleistung in ein Datum um.
-      </p>
-      <button className="btn primary" style={{ marginTop: "1rem" }} onClick={() => navigate("/vehicles/new")}>Erstes Fahrzeug anlegen</button>
+    <div className="bento">
+      <div className="tile dark b-car">
+        <div className="name">Willkommen bei CarHelper</div>
+        <VehicleArt body="van" />
+        <div style={{ position: "relative", maxWidth: 440 }}>
+          <p style={{ color: "var(--dark-mute)" }}>Leg dein Auto an. Der Wartungsplan entsteht passend zu Antrieb, Getriebe und Bauform, und jede Kilometer-Fälligkeit wird zu einem Datum.</p>
+          <button className="btn primary" onClick={() => navigate("/vehicles/new")}>Erstes Fahrzeug anlegen</button>
+        </div>
+      </div>
     </div>
   );
 }
 
-function Odometer({ v }) {
+function CarTile({ data, onChoose }) {
   const { capture } = useData();
-  if (v.odometer == null) {
-    return (
-      <div className="alert info" style={{ marginBottom: "2rem" }}>
-        <Icon name="odo" />
-        <div><strong>Kilometerstand fehlt</strong>Ohne ihn kann CarHelper Kilometer-Fälligkeiten nicht berechnen.
-          <div><button className="link" onClick={() => capture("reading", { vehicleId: v.id })}>Kilometerstand eintragen</button></div></div>
-      </div>
-    );
-  }
-  const stale = v.odometer_date && (Date.now() - new Date(v.odometer_date)) / 864e5 > 30;
-  return (
-    <div className="odo">
-      <span className="odo-value">{fmtKm(v.odometer)}</span><span className="odo-unit">km</span>
-      <div className="odo-meta">
-        <span>Stand vom {fmtDate(v.odometer_date)}{stale ? " – mehr als einen Monat alt" : ""}</span>
-        {v.km_per_day != null && <span>ca. {fmtKm(v.km_per_day * 30.4)} km im Monat</span>}
-        <button className="link" onClick={() => capture("reading", { vehicleId: v.id })}>Aktualisieren</button>
-      </div>
-    </div>
-  );
-}
-
-function Alerts({ data }) {
   const v = data.vehicle;
-  const out = [];
-  if (v.obd?.battery === "due" || v.obd?.battery === "soon") {
-    const volt = v.obd.latest?.battery_v;
-    out.push(
-      <div key="bat" className={`alert${v.obd.battery === "soon" ? " soon" : ""}`}>
-        <Icon name="battery" />
-        <div><strong>Batterie {v.obd.battery === "due" ? "fast leer" : "schwach"}: {fmtNum(volt, 2)} V</strong>
-          {v.obd.battery === "due" ? "Startprobleme möglich. Jetzt laden oder fahren." : "Ruhespannung unter 12,2 V. Bald laden oder eine längere Strecke fahren."}</div>
-      </div>,
-    );
-  }
-  if (data.dtc_open > 0) {
-    out.push(
-      <div key="dtc" className="alert soon">
-        <Icon name="alert" />
-        <div><strong>{data.dtc_open === 1 ? "Offener Fehlercode" : `${data.dtc_open} offene Fehlercodes`}</strong>
-          {data.dtc_first && <span className="num">{data.dtc_first.code}{data.dtc_first.description ? ` – ${data.dtc_first.description}` : ""}. </span>}
-          <Link to={`/vehicles/${v.id}/fehler`}>Ansehen</Link></div>
-      </div>,
-    );
-  }
-  return out;
+  return (
+    <div className="tile dark b-car">
+      <div className="head">
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.7rem", flexWrap: "wrap" }}>
+            <Link to={`/vehicles/${v.id}`} className="name" style={{ textDecoration: "none" }}>{v.name}</Link>
+            <Plate plate={v.plate} />
+          </div>
+          <div className="sub" style={{ marginTop: 4 }}>{[v.make, v.model, v.variant].filter(Boolean).join(" ") || v.body_label}</div>
+        </div>
+        {data.vehicles.length > 1 && (
+          <div className="switch">
+            {data.vehicles.length <= 3 ? (
+              <Segmented label="Fahrzeug wechseln" value={v.id} onChange={onChoose} options={data.vehicles.map((x) => [x.id, x.name])} />
+            ) : (
+              <select aria-label="Fahrzeug wechseln" value={v.id} onChange={(e) => onChoose(Number(e.target.value))}>
+                {data.vehicles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            )}
+          </div>
+        )}
+      </div>
+      <VehicleArt body={v.body} />
+      <div style={{ position: "relative" }}>
+        <div className="label">Kilometerstand</div>
+        {v.odometer != null ? (
+          <>
+            <div className="odo">{fmtKm(v.odometer)}<small>km</small></div>
+            <div className="odo-meta">
+              <span>Stand vom {fmtDate(v.odometer_date)}</span>
+              {v.km_per_day != null && <span>ca. {fmtKm(v.km_per_day * 30.4)} km im Monat</span>}
+              <button className="link" onClick={() => capture("reading", { vehicleId: v.id })}>Aktualisieren</button>
+            </div>
+          </>
+        ) : (
+          <div style={{ marginTop: 8 }}>
+            <p className="sub">Ohne Kilometerstand kann CarHelper keine km-Fälligkeiten berechnen.</p>
+            <button className="btn primary" onClick={() => capture("reading", { vehicleId: v.id })}>Kilometerstand eintragen</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
-function NextList({ items, vehicle }) {
+function UrgentTile({ data }) {
   const { capture } = useData();
-  if (!items.length) {
+  const v = data.vehicle;
+  const due = data.next.filter((i) => i.status === "due");
+  const soon = data.next.filter((i) => i.status === "soon");
+  if (due.length) {
+    const it = due[0];
     return (
-      <div className="empty">
-        <h3>Noch kein Wartungsplan</h3>
-        <p>Leg Planpunkte an oder übernimm den Standardplan.</p>
-        <Link className="btn" to={`/vehicles/${vehicle.id}`}>Wartungsplan öffnen</Link>
+      <div className="tile sig b-wide tile-stack b-urgent">
+        <div className="label">{due.length > 1 ? `Jetzt fällig · ${due.length} Punkte` : "Jetzt fällig"}</div>
+        <div>
+          <div className="big">{it.title}</div>
+          <div className="sub">{dueText(it).main}{dueText(it).sub ? ` · ${dueText(it).sub}` : ""} · {intervalText(it)}</div>
+        </div>
+        <div><button className="btn white small" onClick={() => capture("service", { vehicleId: v.id, preset: { item_ids: [it.id] } })}><Icon name="check" size={16} /> Erledigt</button></div>
+      </div>
+    );
+  }
+  if (soon.length) {
+    const it = soon[0];
+    return (
+      <div className="tile b-wide tile-stack b-urgent">
+        <div className="label"><Status status="soon" /></div>
+        <div><div className="big">{it.title}</div><div className="sub">{dueText(it).main}{dueText(it).sub ? ` · ${dueText(it).sub}` : ""}</div></div>
+        <div><button className="btn small inverse" onClick={() => capture("service", { vehicleId: v.id, preset: { item_ids: [it.id] } })}><Icon name="check" size={16} /> Erledigt</button></div>
       </div>
     );
   }
   return (
-    <ul className="due-list">
-      {items.map((it) => {
-        const t = dueText(it);
-        return (
-          <li key={it.id} className={`due-row${it.status === "due" ? " is-due" : ""}`}>
-            <span className="title">{it.title}</span>
-            <span className="when"><strong>{t.main}</strong></span>
-            <span className="meta">
-              <Status status={it.status} />
-              {t.sub && <span className="num">{t.sub}</span>}
-              {it.status !== "nointerval" && it.status !== "unknown" && <span>{intervalText(it)}</span>}
-              {(it.status === "due" || it.status === "soon") && (
-                <button className="btn small quick" onClick={() => capture("service", { vehicleId: vehicle.id, preset: { item_ids: [it.id] } })}>
-                  <Icon name="check" size={16} /> Erledigt
-                </button>
-              )}
-              {(it.status === "unknown" || it.status === "nointerval") && (
-                <Link className="quick" to={`/vehicles/${vehicle.id}?item=${it.id}`}>Eintragen</Link>
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="tile b-wide tile-stack b-urgent">
+      <div className="label">Wartung</div>
+      <div><div className="big">Alles im Plan</div><div className="sub">Nichts ist fällig oder bald fällig.</div></div>
+      <div><Link className="link" to={`/vehicles/${v.id}`}>Wartungsplan ansehen</Link></div>
+    </div>
   );
 }
 
-function Gauges({ data }) {
+function NextServiceTile({ data }) {
+  const v = data.vehicle;
+  const it = data.next.find((i) => i.status !== "due" && i.km_left != null && i.km_left > 0);
+  return (
+    <Link className="tile tile-stack" to={`/vehicles/${v.id}`}>
+      <div className="label">Nächster Service</div>
+      {it ? (
+        <>
+          <div className="value">{fmtKm(it.km_left)}<small>km</small></div>
+          <div className="sub">{it.title}{it.effective_date ? ` · ${dueText(it).main}` : ""}</div>
+        </>
+      ) : <div className="sub">Trag beim Ölwechsel den Kilometerstand ein, dann zählt CarHelper herunter.</div>}
+    </Link>
+  );
+}
+
+function HuTile({ data }) {
   const v = data.vehicle;
   const hu = data.hu;
-  const cons = data.consumption;
-  const c = data.costs;
-  const t = data.tires;
+  return (
+    <Link className="tile tile-stack" to={hu?.id ? `/vehicles/${v.id}?item=${hu.id}` : `/vehicles/${v.id}`}>
+      <div className="label">Hauptuntersuchung</div>
+      {hu?.date ? (
+        <div className="hu-row" style={{ display: "flex", alignItems: "center", gap: "0.8rem" }}>
+          <Plakette year={hu.year} color={hu.color} size={62} />
+          <div>
+            <div style={{ fontWeight: 700, fontSize: "1.05rem", whiteSpace: "nowrap" }}>{fmtMonth(hu.date).split(" ")[0]} {hu.year}</div>
+            {hu.status === "due" ? <Status status="due" label={`Fällig ${relDays(hu.days_left)}`} /> : <div className="sub">{relDays(hu.days_left)}</div>}
+          </div>
+        </div>
+      ) : <div className="sub">Monat und Jahr von der Plakette eintragen</div>}
+      {hu?.date && <div className="sub">Plakette {PLAKETTE_NAME[hu.color]}</div>}
+    </Link>
+  );
+}
+
+function Spark({ values }) {
+  if (values.length < 3) return null;
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const pts = values.map((y, i) => `${(i / (values.length - 1)) * 120},${hi === lo ? 15 : 27 - ((y - lo) / (hi - lo)) * 24}`).join(" ");
+  return (
+    <svg className="spark" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={pts} fill="none" stroke="var(--series-1)" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function ConsumptionTile({ data }) {
+  const v = data.vehicle;
+  const c = data.consumption;
   const unit = v.fuel === "elektro" ? "kWh" : "l";
   return (
-    <aside className="gauges" aria-label="Zustand">
-      {hu?.date ? (
-        <Link className="hu-block gauge" to={`/vehicles/${v.id}`} style={{ display: "flex" }}>
-          <Plakette year={hu.year} month={hu.month} color={hu.color} size={92} />
-          <div>
-            <div className="label">Hauptuntersuchung</div>
-            <div className="value">{fmtMonth(hu.date)}</div>
-            <div className="sub">{hu.status === "due" ? <Status status="due" label={`Fällig ${relDays(hu.days_left)}`} /> : relDays(hu.days_left)}</div>
-            <div className="sub">Plakette {PLAKETTE_NAME[hu.color]}</div>
-          </div>
-        </Link>
-      ) : (
-        <Link className="gauge" to={`/vehicles/${v.id}`}>
-          <span className="label">Hauptuntersuchung</span>
-          <span className="value"><small>Termin von der Plakette eintragen</small></span>
-        </Link>
+    <Link className="tile tile-stack" to={`/vehicles/${v.id}/tanken`}>
+      <div className="label">Verbrauch</div>
+      {c.last != null ? (
+        <>
+          <div className="value">{fmtNum(c.last)}<small>{unit}/100</small></div>
+          {c.spark.length >= 3 ? <Spark values={c.spark} /> : <div className="sub">Ø {fmtNum(c.avg)} gesamt</div>}
+        </>
+      ) : <div className="sub">erscheint nach zwei vollen Tankungen</div>}
+    </Link>
+  );
+}
+
+function CostTile({ data }) {
+  const v = data.vehicle;
+  const c = data.costs;
+  return (
+    <Link className="tile tile-stack" to={`/vehicles/${v.id}/kosten`}>
+      <div className="label">Kosten im Monat</div>
+      {c.last_12_months ? (
+        <>
+          <div className="value">{fmtEur(c.per_month, 0)}</div>
+          <div className="sub">{c.per_km != null ? `${fmtEur(c.per_km)} je km` : "Schnitt der letzten 12 Monate"}</div>
+        </>
+      ) : <div className="sub">noch keine Kosten erfasst</div>}
+    </Link>
+  );
+}
+
+function ObdTile({ v }) {
+  const o = v.obd;
+  const volt = o.latest?.battery_v;
+  const color = o.battery === "due" ? "var(--due)" : o.battery === "soon" ? "var(--soon)" : undefined;
+  return (
+    <Link className="tile tile-stack" to={`/vehicles/${v.id}/obd`}>
+      <div className="label">{o.configured ? "Batterie" : "OBD"}</div>
+      {!o.configured ? <div className="sub">Adapter verbinden, dann siehst du hier Bordspannung und Fahrten.</div>
+        : volt != null ? (
+          <>
+            <div className="value" style={{ color }}>{fmtNum(volt, 2)}<small>V</small></div>
+            <div className="sub">
+              {o.battery === "due" ? "fast leer · jetzt laden" : o.battery === "soon" ? "schwach · bald laden" : o.running ? "Motor läuft" : "in Ordnung"}
+              {!o.online && o.last_seen ? ` · ${fmtDateShort(o.last_seen)}` : ""}
+            </div>
+          </>
+        ) : <div className="sub">wartet auf Daten</div>}
+    </Link>
+  );
+}
+
+function TireTile({ data }) {
+  const v = data.vehicle;
+  const t = data.tires;
+  return (
+    <Link className="tile tile-stack" to={`/vehicles/${v.id}/reifen`}>
+      <div className="label">Reifen</div>
+      {t ? (
+        <>
+          {t.tread_mm != null ? <div className="value">{fmtNum(t.tread_mm)}<small>mm</small></div> : <div className="value" style={{ fontSize: "1.5rem" }}>{SEASON[t.season]}</div>}
+          <div className="sub">{t.status !== "ok" && t.notes[0] ? t.notes[0] : `${SEASON[t.season]}${t.km != null ? `, ${fmtKm(t.km)} km` : ""}`}</div>
+        </>
+      ) : <div className="sub">{data.tire_count ? "Kein Satz montiert" : "Reifensätze anlegen"}</div>}
+    </Link>
+  );
+}
+
+function NextList({ data }) {
+  const { capture } = useData();
+  const v = data.vehicle;
+  const urgentId = data.next.find((i) => i.status === "due")?.id ?? data.next.find((i) => i.status === "soon")?.id;
+  const rows = data.next.filter((i) => i.id !== urgentId);
+  return (
+    <div className="tile b-wide b-tall">
+      <div className="section-head" style={{ margin: "0 0 0.3rem" }}>
+        <div className="label">Als Nächstes</div>
+        <Link className="link small" to={`/vehicles/${v.id}`}>Wartungsplan</Link>
+      </div>
+      <ul className="list-rows">
+        {rows.map((it) => {
+          const t = dueText(it);
+          const open = it.status === "unknown" || it.status === "nointerval";
+          return (
+            <li key={it.id}>
+              <span className={`dot ${it.status}`} />
+              {open ? <Link className="t" to={`/vehicles/${v.id}?item=${it.id}`}>{it.title}</Link>
+                : <button className="t" onClick={() => capture("service", { vehicleId: v.id, preset: { item_ids: [it.id] } })}>{it.title}</button>}
+              <span className="r"><strong>{t.main}</strong>{t.sub && !open ? <> · {t.sub.split(" · ")[0]}</> : ""}</span>
+            </li>
+          );
+        })}
+        {data.dtc_first && (
+          <li>
+            <span className="dot soon" />
+            <Link className="t" to={`/vehicles/${v.id}/fehler`}>Fehlercode {data.dtc_first.code}</Link>
+            <span className="r">{data.dtc_open > 1 ? `${data.dtc_open} offen` : (data.dtc_first.description ?? "offen")}</span>
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+const RECENT_ICON = { fuel: "fuel", service: "wrench", expense: "euro" };
+
+function RecentTile({ data }) {
+  const v = data.vehicle;
+  return (
+    <div className="tile dark b-wide b-tall">
+      <div className="section-head" style={{ margin: "0 0 0.3rem" }}>
+        <div className="label">Zuletzt</div>
+        <Link className="link small" style={{ color: "var(--dark-ink)" }} to={`/log?vehicle=${v.id}`}>Logbuch</Link>
+      </div>
+      {data.recent.length === 0 ? <p className="sub">Noch nichts erfasst. Tanken, Werkstatt und Kosten erscheinen hier.</p> : (
+        <ul className="list-rows">
+          {data.recent.map((r, i) => (
+            <li key={i}>
+              <Icon name={RECENT_ICON[r.type]} size={18} style={{ color: "var(--dark-mute)" }} />
+              <span className="t">{r.title}</span>
+              <span className="r">{fmtDateShort(r.date)}{r.amount != null ? <> · <strong>{fmtEur(r.amount)}</strong></> : ""}</span>
+            </li>
+          ))}
+        </ul>
       )}
-      <Link className="gauge" to={`/vehicles/${v.id}/tanken`}>
-        <span className="label">Verbrauch</span>
-        <span className="side num muted small">{cons.avg != null ? `Ø ${fmtNum(cons.avg)} gesamt` : ""}</span>
-        <span className="value">{cons.last != null ? <>{fmtNum(cons.last)} <small>{unit}/100 km</small></> : <small>nach zwei vollen Tankungen</small>}</span>
-      </Link>
-      <Link className="gauge" to={`/vehicles/${v.id}/kosten`}>
-        <span className="label">Kosten, letzte 12 Monate</span>
-        <span className="side num muted small">{c.per_km != null ? `${fmtEur(c.per_km)} je km` : ""}</span>
-        <span className="value">{c.last_12_months ? <>{fmtEur(c.per_month, 0)} <small>im Monat</small></> : <small>noch keine Kosten</small>}</span>
-      </Link>
-      <Link className="gauge" to={`/vehicles/${v.id}/reifen`}>
-        <span className="label">Reifen</span>
-        {t && <span className="side"><Status status={t.status} label={t.status === "ok" ? "In Ordnung" : "Prüfen"} /></span>}
-        <span className="value">{t ? <>{SEASON[t.season]} {t.tread_mm != null && <small>{fmtNum(t.tread_mm)} mm</small>}</> : <small>{data.tire_count ? "kein Satz montiert" : "Reifensätze anlegen"}</small>}</span>
-        {t?.notes?.[0] && <span className="sub" style={{ gridColumn: "1 / -1" }}>{t.notes[0]}</span>}
-      </Link>
-      <Link className="gauge" to={`/vehicles/${v.id}/obd`}>
-        <span className="label">OBD</span>
-        {v.obd.configured && <span className="side small muted">{v.obd.online ? (v.obd.running ? "Motor läuft" : "verbunden") : v.obd.last_seen ? `zuletzt ${fmtDateShort(v.obd.last_seen)}` : "wartet auf Daten"}</span>}
-        <span className="value">
-          {!v.obd.configured ? <small>Adapter verbinden</small> : v.obd.latest?.battery_v != null
-            ? <>{fmtNum(v.obd.latest.battery_v, 2)} <small>V Bordspannung</small></> : <small>noch keine Werte</small>}
-        </span>
-      </Link>
-    </aside>
+    </div>
   );
 }

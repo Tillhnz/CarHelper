@@ -4,7 +4,7 @@ import { api } from "../api.js";
 import { LineChart } from "../components/charts.jsx";
 import { Loading, toast, useData, useLoad } from "../components/feedback.jsx";
 import { EXPENSE_CATEGORIES } from "../components/forms.jsx";
-import { Field, Icon, Plate, Segmented, Sheet, Status, UnitInput, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
+import { Field, Icon, Plate, Segmented, Sheet, Status, UnitInput, VehicleArt, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
 import { dueText, fmtDate, fmtDateShort, fmtDateTime, fmtEur, fmtKm, fmtNum, intervalText, safeUrl, today } from "../format.js";
 import { VehicleFields, vehicleBody, vehicleState } from "./Vehicles.jsx";
 
@@ -20,16 +20,15 @@ export default function VehicleDetail() {
   const captureKind = { tanken: "fuel", kosten: "expense", fehler: "dtc" }[tab] ?? "service";
   return (
     <>
-      <div className="page-head">
-        <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
-          <Plate plate={v.plate} size="lg" />
-          <div>
-            <h1>{v.name}</h1>
-            <p className="num">{[[v.make, v.model, v.variant].filter(Boolean).join(" "), v.odometer != null ? `${fmtKm(v.odometer)} km` : null, v.sold ? "verkauft" : null].filter(Boolean).join(" · ")}</p>
-          </div>
+      <div className="tile dark" style={{ marginBottom: "var(--gap)", minHeight: 170, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
+        <VehicleArt body={v.body} className="vh-art" />
+        <div style={{ position: "relative" }}>
+          <div style={{ display: "flex", gap: "0.7rem", alignItems: "center", flexWrap: "wrap" }}><h1>{v.name}</h1><Plate plate={v.plate} /></div>
+          <div className="sub" style={{ marginTop: 6 }}>{[[v.make, v.model, v.variant].filter(Boolean).join(" "), v.sold ? "verkauft" : null].filter(Boolean).join(" · ")}</div>
+          {v.odometer != null && <div className="odo" style={{ fontSize: "2.6rem", marginTop: 10 }}>{fmtKm(v.odometer)}<small>km</small></div>}
         </div>
-        <div className="actions" style={{ marginTop: 0 }}>
-          <Link className="btn" to={`/vehicles/${v.id}/akte`}><Icon name="print" size={18} /> Akte</Link>
+        <div className="actions" style={{ marginTop: 0, position: "relative" }}>
+          <Link className="btn" style={{ background: "var(--dark-2)", color: "var(--dark-ink)" }} to={`/vehicles/${v.id}/akte`}><Icon name="print" size={18} /> Akte</Link>
           {!v.sold && <button className="btn primary" onClick={() => capture(captureKind, { vehicleId: v.id })}><Icon name="plus" size={18} /> Erfassen</button>}
         </div>
       </div>
@@ -78,7 +77,7 @@ function PlanTab({ v }) {
           <button className="btn small ghost" onClick={addDefaults}>Standardpunkte ergänzen</button>
         </div>
       </div>
-      <p className="muted small">Intervalle sind Richtwerte. Maßgeblich ist der Serviceplan des Herstellers; jeder Wert lässt sich ändern.</p>
+      <p className="muted small" style={{ margin: "0 0.2rem 0.8rem" }}>Intervalle sind Richtwerte. Maßgeblich ist der Serviceplan des Herstellers; jeder Wert lässt sich ändern.</p>
       {plan.items.length === 0 ? <div className="empty"><h3>Der Plan ist leer</h3><p>Übernimm die Standardpunkte oder leg eigene an.</p></div> : (
         <ul className="due-list">
           {plan.items.filter((it) => it.status !== "unknown" && it.status !== "nointerval").map((it) => {
@@ -90,7 +89,7 @@ function PlanTab({ v }) {
                   <span className="when"><strong>{t.main}</strong></span>
                   <span className="meta">
                     <Status status={it.status} />
-                    {t.sub && <span className="num">{t.sub}</span>}
+                    {t.sub && <span className="tab">{t.sub}</span>}
                     <span>{intervalText(it)}</span>
                     {it.last_date && <span>zuletzt {fmtDate(it.last_date)}{it.last_km != null ? ` bei ${fmtKm(it.last_km)} km` : ""}</span>}
                   </span>
@@ -600,7 +599,7 @@ function DataTab({ v, onSaved }) {
     navigate("/vehicles");
   };
   return (
-    <form onSubmit={save} style={{ maxWidth: 720 }}>
+    <form onSubmit={save} className="panel" style={{ maxWidth: 760 }}>
       <VehicleFields f={f} set={set} full />
       <div className="actions">
         <button className="btn primary">Speichern</button>

@@ -23,5 +23,5 @@ export function applyTheme() {
   if (mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
   const light = mode === "light" || (mode === "auto" && window.matchMedia?.("(prefers-color-scheme: light)").matches);
   window.dispatchEvent(new Event("themechange"));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#E8ECE6" : "#161B1E");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#E8EAED" : "#0B0C0E");
 }

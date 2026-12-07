@@ -63,12 +63,12 @@ export function LineChart({ points, unit, format = (v) => v, height = 220, yMin:
         </g>
         <path d={d} fill="none" stroke="var(--series-1)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         {points.length <= 40 && points.map((p, i) => (
-          <circle key={i} cx={x(i)} cy={y(p.y)} r="3.5" fill="var(--series-1)" stroke="var(--surface)" strokeWidth="2" />
+          <circle key={i} cx={x(i)} cy={y(p.y)} r="3.5" fill="var(--series-1)" stroke="var(--tile)" strokeWidth="2" />
         ))}
         {tip && (
           <g>
             <line x1={x(tip.i)} x2={x(tip.i)} y1={T} y2={H - B} stroke="var(--mute)" strokeDasharray="3 3" />
-            <circle cx={x(tip.i)} cy={y(points[tip.i].y)} r="5" fill="var(--series-1)" stroke="var(--surface)" strokeWidth="2" />
+            <circle cx={x(tip.i)} cy={y(points[tip.i].y)} r="5" fill="var(--series-1)" stroke="var(--tile)" strokeWidth="2" />
           </g>
         )}
       </svg>

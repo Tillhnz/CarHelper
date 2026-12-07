@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { api } from "../api.js";
 import { Loading, toast, useData, useLoad } from "../components/feedback.jsx";
-import { Field, Plate, Segmented, Status, UnitInput, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
+import { Field, Plate, Segmented, Status, UnitInput, VehicleArt, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
 import { dueText, fmtKm } from "../format.js";
 
 export const BODIES = { kleinwagen: "Kleinwagen", limousine: "Limousine", kombi: "Kombi", suv: "SUV", van: "Van", transporter: "Transporter", camper: "Camper", sonstiges: "Sonstiges" };
@@ -17,41 +17,40 @@ export default function Vehicles() {
   return (
     <>
       <div className="page-head">
-        <div><h1>Fahrzeuge</h1></div>
+        <h1>Fahrzeuge</h1>
         <Link className="btn primary" to="/vehicles/new">Fahrzeug anlegen</Link>
       </div>
-      {active.length === 0 ? (
-        <div className="empty"><h3>Noch kein Fahrzeug</h3><p>Leg dein Auto an, der Wartungsplan entsteht dabei automatisch.</p>
-          <Link className="btn primary" to="/vehicles/new">Fahrzeug anlegen</Link></div>
-      ) : (
-        <ul className="rows">{active.map((v) => <li key={v.id}><VehicleRow v={v} /></li>)}</ul>
-      )}
+      <div className="vehicle-grid">
+        {active.map((v) => <VehicleTile key={v.id} v={v} />)}
+        <Link className="tile vehicle-tile add" to="/vehicles/new">+ Fahrzeug anlegen</Link>
+      </div>
       {sold.length > 0 && (
         <div className="section">
           <button className="link" onClick={() => setShowSold(!showSold)}>{showSold ? "Verkaufte ausblenden" : `Verkaufte Fahrzeuge (${sold.length})`}</button>
-          {showSold && <ul className="rows" style={{ marginTop: "0.8rem" }}>{sold.map((v) => <li key={v.id}><VehicleRow v={v} /></li>)}</ul>}
+          {showSold && <div className="vehicle-grid" style={{ marginTop: "0.8rem" }}>{sold.map((v) => <VehicleTile key={v.id} v={v} />)}</div>}
         </div>
       )}
     </>
   );
 }
 
-function VehicleRow({ v }) {
+function VehicleTile({ v }) {
   const next = v.next ? dueText(v.next) : null;
   return (
-    <Link className="vehicle-row" to={`/vehicles/${v.id}`}>
-      <span className="plate-col"><Plate plate={v.plate} /></span>
-      <span>
-        <span className="name">{v.name}</span>
-        <span className="meta" style={{ display: "block" }}>
-          {[[v.make, v.model].filter(Boolean).join(" "), v.year, v.fuel_label, v.odometer != null ? `${fmtKm(v.odometer)} km` : null].filter(Boolean).join(", ")}
-        </span>
-      </span>
-      <span style={{ textAlign: "right" }}>
-        {v.sold ? <span className="muted">verkauft</span> : v.due ? <Status status="due" label={`${v.due} fällig`} />
+    <Link className={`tile vehicle-tile${v.sold ? "" : " dark"}`} to={`/vehicles/${v.id}`}>
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+          <span className="name">{v.name}</span><Plate plate={v.plate} />
+        </div>
+        <div className="sub">{[[v.make, v.model].filter(Boolean).join(" "), v.year, v.fuel_label].filter(Boolean).join(" · ")}</div>
+      </div>
+      <VehicleArt body={v.body} />
+      <div className="foot">
+        <span className="km">{v.odometer != null ? `${fmtKm(v.odometer)} km` : "–"}</span>
+        {v.sold ? <span className="sub">verkauft</span> : v.due ? <Status status="due" label={`${v.due} fällig`} />
           : v.soon ? <Status status="soon" label={`${v.soon} bald fällig`} />
-          : next ? <span className="small muted">{v.next.title}: {next.main}</span> : null}
-      </span>
+          : next ? <span className="sub">{v.next.title}: {next.main}</span> : null}
+      </div>
     </Link>
   );
 }
@@ -145,8 +144,9 @@ export function NewVehicle() {
   return (
     <form onSubmit={submit} style={{ maxWidth: 720 }}>
       <div className="page-head"><div><h1>Fahrzeug anlegen</h1><p>Name, Antrieb und Bauform genügen. Alles andere geht auch später.</p></div></div>
-      <VehicleFields f={f} set={set} />
-      <h2 className="section" style={{ marginBottom: "0.8rem" }}>Ausgangslage</h2>
+      <div className="panel"><VehicleFields f={f} set={set} /></div>
+      <div className="panel">
+      <h2 style={{ marginBottom: "0.8rem" }}>Ausgangslage</h2>
       <div className="grid-2">
         <Field label="Kilometerstand heute"><UnitInput unit="km" inputMode="numeric" value={f.current_km} onChange={set("current_km")} /></Field>
         <Field label="HU fällig" hint="Monat und Jahr von der Plakette"><input type="month" value={f.hu_due} onChange={set("hu_due")} /></Field>
@@ -154,6 +154,7 @@ export function NewVehicle() {
           <input type="checkbox" checked={f.default_plan} onChange={set("default_plan")} />
           Standard-Wartungsplan anlegen (passend zu {FUELS[f.fuel]}, {f.transmission === "automatik" ? "Automatik" : "Schaltgetriebe"}{f.body === "camper" ? " und Wohnaufbau" : ""})
         </label>
+      </div>
       </div>
       <div className="actions">
         <button className="btn primary" disabled={busy}>{busy ? "Lege an …" : "Fahrzeug anlegen"}</button>

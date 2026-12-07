@@ -64,7 +64,7 @@ export default function App() {
   return (
     <DataContext.Provider value={data}>
       <ToastHost />
-      <Shell user={user} onLogout={logout}>
+      <Shell>
         <ErrorBoundary>
           <Routes>
             <Route path="/" element={<Cockpit />} />

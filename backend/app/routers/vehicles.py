@@ -200,7 +200,7 @@ def cockpit(vehicle_id: int | None = None, user: User = Depends(current_user), d
     return {
         "vehicles": [vehicle_brief(x) for x in vehicles],
         "vehicle": vehicle_full(v),
-        "next": [item_out(i, st) for i, st in rows][:6],
+        "next": [item_out(i, st) for i, st in rows][:8],
         "counts": {s: sum(1 for _, st in rows if st.status == s) for s in ("due", "soon", "ok", "unknown", "nointerval")},
         "hu": hu_out,
         "consumption": {"last": cons["last"], "avg": cons["avg"], "recent_avg": cons.get("recent_avg"),

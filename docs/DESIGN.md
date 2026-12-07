@@ -33,8 +33,8 @@ einen Tankstopp erfassen.
 4. **Ehrliche Zahlen.** Wartungsintervalle sind Richtwerte und stehen auch so da. Fehlt etwas (Einbaudatum,
    Intervall), sagt die App das und bittet darum, statt etwas zu erfinden. Verbrauch wird nur von voll zu
    voll gerechnet; eine vergessene Tankung macht den Abschnitt ungültig, statt ihn zu verfälschen.
-5. **Die Sprache der Straße.** Fahrzeuge erkennt man an ihrem Kennzeichen, die HU an ihrer Plakette. Beides
-   erscheint so, wie man es vom Auto kennt. Sonst bleibt die Oberfläche ruhig.
+5. **Das Dringendste springt ins Auge.** Was jetzt fällig ist, bekommt im Cockpit eine eigene orange Kachel mit
+   „Erledigt“-Knopf. Alles andere bleibt ruhig in weißen und schwarzen Kacheln.
 
 ## 3. Informationsarchitektur
 
@@ -49,30 +49,33 @@ Einstellungen      Erinnerungen (ntfy), Darstellung, Konto, Datenexport
 [Erfassen]         Tanken · Werkstatt/Wartung · Kosten · Kilometerstand · Fehlercode
 ```
 
-Navigation: am Rechner eine Seitenleiste (wie BikeHelper), auf dem Handy eine untere Leiste mit vier Zielen
-und dem Erfassen-Knopf in der Mitte.
+Navigation: am Rechner Pillen oben mit Erfassen-Knopf rechts, auf dem Handy eine schwebende Leiste unten mit vier
+Zielen und dem Erfassen-Knopf in der Mitte.
 
 ## 4. Die Bildschirme
 
 ### Cockpit
 
+Ein Kachelraster (Bento) mit vier Spalten am Rechner und zwei auf dem Handy:
+
 ```
-┌──────────────────────────────────────────────────────────────────────────┐
-│ [HH·TH 212]  VW Sharan 2.0 TDI                     Fahrzeug wechseln ▾  │
-│ 214.380 km   Stand von heute · ca. 48 km am Tag                          │
-├──────────────────────────────────────────┬───────────────────────────────┤
-│ Als Nächstes                             │  ( HU-Plakette )  HU März 2027 │
-│ ● Ölwechsel     in 1.240 km · ~Mitte Feb │  noch 15 Monate                │
-│ ● Bremsflüssigkeit   fällig seit 3 Wo.   ├───────────────────────────────┤
-│ ● Zahnriemen    Intervall eintragen      │  Verbrauch  6,4 l/100 km       │
-│ alle Wartungen                           │  Kosten     0,27 €/km          │
-│                                          │  Reifen     Winter, 4,8 mm     │
-│                                          │  OBD        nicht verbunden    │
-└──────────────────────────────────────────┴───────────────────────────────┘
+┌─────────────────────────────┬─────────────────────────────┐
+│ Sharan  [HH-CH 212]  ◐Wechsel│ JETZT FÄLLIG (orange)        │
+│                              │ Bremsflüssigkeit wechseln    │
+│        (Silhouette)          │ [✓ Erledigt]                 │
+│                              ├──────────────┬──────────────┤
+│ 194.709 km                   │ Nächster     │ HU (27)       │
+│ Stand vom … · ca. … km/Monat │ Service      │ März 2027     │
+├──────────────┬───────────────┼──────────────┼──────────────┤
+│ Verbrauch    │ Kosten/Monat  │ Batterie     │ Reifen       │
+├──────────────┴───────────────┼──────────────┴──────────────┤
+│ Als Nächstes (Liste)         │ Zuletzt (schwarz)            │
+└──────────────────────────────┴──────────────────────────────┘
 ```
 
-Die linke Spalte beantwortet „Was muss ich tun?“, die rechte „Wie steht das Auto da?“. Fällige Punkte
-lassen sich direkt abhaken („Erledigt“ öffnet den Werkstatt-Eintrag mit diesem Punkt vorausgewählt).
+Die große schwarze Kachel ist das Auto selbst: Name, Kennzeichen, Strichzeichnung nach Bauform und der
+Kilometerstand in großen Ziffern. Die orange Kachel ist die einzige laute Stelle der Seite; ist nichts fällig,
+wird sie weiß und sagt „Alles im Plan“.
 
 ### Fahrzeugseite
 
@@ -91,31 +94,30 @@ Verbrauch des Abschnitts („6,2 l/100 km seit dem letzten Volltanken“).
 Eine schlichte, druckfertige Seite: Stammdaten, Kilometerstand, Wartungsgeschichte mit Werkstatt und Kosten,
 Reifen, Fehlercodes, Gesamtkosten. Im Browser „Drucken“ → als PDF sichern.
 
-## 5. Designsystem
+## 5. Designsystem „Bento“
 
-**Farbe.** Zwei Untergründe aus der Welt des Autos, eine Handlungsfarbe, drei Zustandsfarben.
+Gewählt aus drei Richtungen (dunkles Infotainment, helle iPhone-Optik, Bento). Bento passt, weil ein Auto viele
+gleichrangige Kennzahlen hat, die nebeneinander stehen wollen, und weil sich das Dringendste als eigene Kachel
+herausheben lässt. CarHelper hat bewusst eine eigene Identität und kopiert BikeHelper nicht.
 
 | Name | Hell | Dunkel | Rolle |
 |---|---|---|---|
-| Schein | `#E8ECE6` | – | Hintergrund hell: das blasse Graugrün des Fahrzeugscheins |
-| Asphalt | – | `#161B1E` | Hintergrund dunkel |
-| Tinte | `#1A2326` | `#E4E9E6` | Text |
-| Europablau | `#1D44B0` | `#86A6FF` | Handlungen, Links, Auswahl (vom Euroband des Kennzeichens) |
-| Grün / Gelb / Rot | `#2F7F52` / `#B88308` / `#C2362D` | aufgehellt | Zustand: in Ordnung / bald / fällig |
+| Grund | `#E8EAED` | `#0B0C0E` | Seitenhintergrund |
+| Kachel | `#FFFFFF` | `#17191D` | normale Kacheln, Listen, Formulare |
+| Schwarz | `#121418` | `#24272D` | Fahrzeug, Verlauf, aktive Navigation |
+| Signalorange | `#FF5B1F` | `#FF6526` | Erfassen, Speichern, die fällige Kachel |
+| Grün / Gelb / Rot | `#1F9D5B` / `#A66F00` / `#DC3328` | aufgehellt | nur Zustände, immer mit Text |
+| Diagramm | `#F2611F`, `#3B6FE0`, `#16A394` | gleich | Tanken, Werkstatt, Sonstiges (geprüft auf Farbsehschwächen) |
 
-Blau heißt „hier kannst du etwas tun“, Grün/Gelb/Rot heißt „so steht es“. Die beiden Rollen mischen sich nie.
-Die HU-Plakette nutzt ihre echten Jahresfarben (2025 orange, 2026 blau, 2027 gelb, 2028 braun, 2029 rosa,
-2030 grün, dann von vorn).
+**Schrift.** Space Grotesk (700) für Zahlen und Überschriften: Kilometerstände, Beträge und Verbrauch sind die
+Hauptdarsteller und dürfen groß und eigen sein. Inter für alles Lesbare. Zahlen stehen in Tabellenziffern.
 
-**Schrift.** Barlow, die Schrift der Helper-Familie. Sie ist an Straßenschilder und Kennzeichen angelehnt und
-passt hier noch besser als beim Rad. Fließtext in Barlow, Kennzeichen, Zahlen und Überschriften in Barlow
-Semi Condensed. Alle Zahlen stehen in Tabellenziffern, damit Kilometerstände und Beträge untereinander passen.
+**Form.** Kacheln mit 26 px Rundung auf grauem Grund, keine Rahmen, keine Schatten. Navigation als Pillen oben,
+auf dem Handy als schwebende schwarze Leiste mit orangem Erfassen-Knopf in der Mitte. Kennzeichen als kleine
+Marke, die HU als Kreis in der echten Plakettenfarbe (2025 orange, 2026 blau, 2027 gelb, 2028 braun, 2029 rosa,
+2030 grün). Fahrzeuge erscheinen als Strichzeichnung je Bauform (Van, Camper mit Aufstelldach, Pkw, SUV).
 
-**Form.** Wenig Karten. Listen sind Zeilen mit feinen Linien, Gruppen entstehen durch Abstand. Kästen gibt es
-nur, wo etwas wirklich zusammengehört (rechte Cockpitspalte, Formulare). Das Kennzeichen hat die Form eines
-echten Kennzeichens (schmaler blauer Euroband links), die Plakette ist rund mit Monatskranz.
-
-**Bewegung.** Nur als Antwort: Das Erfassen-Blatt fährt hoch, ein abgehakter Punkt rutscht aus der Liste.
+**Bewegung.** Nur als Antwort: Das Erfassen-Blatt fährt hoch, Kacheln heben sich beim Zeigen leicht an.
 „Bewegung reduzieren“ schaltet beides ab.
 
 ## 6. OBD: Architektur und Fahrplan

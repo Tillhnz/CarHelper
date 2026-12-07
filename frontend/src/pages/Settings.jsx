@@ -35,7 +35,7 @@ export default function Settings({ user, onChange, onLogout }) {
 
   return (
     <div style={{ maxWidth: 680 }}>
-      <div className="page-head"><div><h1>Einstellungen</h1><p>{user.email}</p></div></div>
+      <div className="page-head"><div><h1>Einstellungen</h1><p>{user.email}</p></div><button className="btn" onClick={onLogout}>Abmelden</button></div>
 
       <section className="panel">
         <h2 style={{ marginBottom: "0.4rem" }}>Erinnerungen</h2>

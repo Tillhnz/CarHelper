@@ -31,6 +31,7 @@ export default function VehicleFile() {
         <Link className="btn ghost" to={`/vehicles/${v.id}`}><Icon name="back" size={18} /> Zurück</Link>
         <button className="btn primary" onClick={() => window.print()}><Icon name="print" size={18} /> Drucken oder als PDF sichern</button>
       </div>
+      <div className="sheet-paper">
       <div className="akte-head">
         <div>
           <p className="muted" style={{ margin: 0 }}>Fahrzeugakte · erstellt am {fmtDate(data.generated)}</p>
@@ -109,6 +110,7 @@ export default function VehicleFile() {
         {data.ownership?.per_km != null && <><dt>Gesamtkosten je km</dt><dd>{fmtEur(data.ownership.per_km)}</dd></>}
       </dl>
       <p className="muted small" style={{ marginTop: "2rem" }}>Erstellt mit CarHelper aus den Einträgen des Halters. Belege liegen beim Halter.</p>
+      </div>
     </div>
   );
 }

@@ -32,48 +32,75 @@ export function Icon({ name, size = 20, ...rest }) {
   );
 }
 
-// ---------- Kennzeichen ----------
+// ---------- Kennzeichen: schlichte Marke, Ortskennung und Rest mit Abstand ----------
 
 export function Plate({ plate, size }) {
   const parts = plateParts(plate);
-  if (!parts) return <span className="plate-none">ohne Kennzeichen</span>;
-  return (
-    <span className={`plate${size ? " " + size : ""}`} aria-label={`Kennzeichen ${plate}`}>
-      <span className="plate-eu"><i />D</span>
-      <span className="plate-text">{parts.map((p, i) => <span key={i}>{p}</span>)}</span>
-    </span>
-  );
+  if (!parts) return null;
+  return <span className={`plate${size ? " " + size : ""}`} aria-label={`Kennzeichen ${plate}`}>{parts.join("-")}</span>;
 }
 
-// ---------- HU-Plakette: Jahresfarbe, Fälligkeitsmonat oben, Jahr in der Mitte ----------
+// ---------- HU-Plakette: Kreis in der Jahresfarbe mit Jahr ----------
 
 const PLAKETTE = {
-  orange: ["#F07D1E", "#2A1300"], blau: ["#3B82D6", "#06162A"], gelb: ["#F5D016", "#2A2300"],
+  orange: ["#F07D1E", "#2A1300"], blau: ["#3B82D6", "#FFFFFF"], gelb: ["#F5D016", "#2A2300"],
   braun: ["#9A6A3F", "#FFF4E8"], rosa: ["#F2A2C0", "#3A0E1E"], gruen: ["#3FA65A", "#04210D"],
 };
 export const PLAKETTE_NAME = { orange: "orange", blau: "blau", gelb: "gelb", braun: "braun", rosa: "rosa", gruen: "grün" };
 
-export function Plakette({ year, month, color, size = 84 }) {
+export function Plakette({ year, color, size = 64 }) {
   const [fill, ink] = PLAKETTE[color] || ["#bbb", "#111"];
-  const r = 46;
-  const nums = Array.from({ length: 12 }, (_, i) => i + 1);
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img"
-      aria-label={`HU-Plakette ${PLAKETTE_NAME[color] || ""}, fällig ${month}/${year}`}>
-      <circle cx="50" cy="50" r={r} fill={fill} stroke="rgba(0,0,0,.25)" strokeWidth="1" />
-      <circle cx="50" cy="50" r="27" fill="none" stroke={ink} strokeOpacity=".35" strokeWidth=".8" />
-      {nums.map((n) => {
-        const a = ((n - month) * 30 - 90) * (Math.PI / 180);
-        const x = 50 + 37 * Math.cos(a);
-        const y = 50 + 37 * Math.sin(a);
-        const top = n === month;
-        return (
-          <text key={n} x={x} y={y} textAnchor="middle" dominantBaseline="central" fill={ink}
-            fontFamily="Barlow Semi Condensed, Barlow, sans-serif" fontWeight={top ? 700 : 600} fontSize={top ? 13 : 9.5}>{n}</text>
-        );
-      })}
-      <text x="50" y="51" textAnchor="middle" dominantBaseline="central" fill={ink}
-        fontFamily="Barlow Semi Condensed, Barlow, sans-serif" fontWeight="700" fontSize="24">{String(year % 100).padStart(2, "0")}</text>
+    <span className="plakette" style={{ width: size, height: size, background: fill, color: ink, fontSize: size * 0.38 }}
+      role="img" aria-label={`HU-Plakette ${PLAKETTE_NAME[color] || ""} ${year}`}>
+      {String(year % 100).padStart(2, "0")}
+    </span>
+  );
+}
+
+// ---------- Fahrzeug als Strichzeichnung je Bauform ----------
+
+const ART = {
+  van: (
+    <>
+      <path d="M14 70 V56 Q14 47 24 45 L58 41 L88 18 Q92 15 98 15 H192 Q203 15 207 25 L218 52 Q226 55 226 64 V70" />
+      <path d="M14 70 H38 M74 70 H156 M192 70 H226" />
+      <path d="M64 41 L92 21 H130 V41 Z" opacity=".6" /><path d="M136 21 H188 Q196 21 199 28 L205 41 H136 Z" opacity=".6" />
+    </>
+  ),
+  camper: (
+    <>
+      <path d="M12 70 V52 Q12 44 22 42 L44 38 L62 16 Q65 12 71 12 H206 Q216 12 218 22 L222 60 Q228 62 228 66 V70" />
+      <path d="M74 12 L82 2 H196 L204 12" opacity=".7" />
+      <path d="M12 70 H38 M74 70 H156 M192 70 H228" />
+      <path d="M50 38 L66 18 H100 V38 Z" opacity=".6" /><path d="M108 20 H150 V38 H108 Z" opacity=".6" />
+    </>
+  ),
+  car: (
+    <>
+      <path d="M10 68 V58 Q10 50 20 48 L60 42 L92 22 Q98 18 106 18 H162 Q172 18 180 26 L196 42 L220 47 Q230 50 230 60 V68" />
+      <path d="M10 68 H38 M74 68 H156 M192 68 H230" />
+      <path d="M70 42 L98 25 H128 V42 Z" opacity=".6" /><path d="M134 25 H160 Q166 25 171 30 L183 42 H134 Z" opacity=".6" />
+    </>
+  ),
+  suv: (
+    <>
+      <path d="M12 68 V52 Q12 44 22 42 L54 38 L80 16 Q85 12 92 12 H176 Q186 12 192 22 L204 40 L222 44 Q230 47 230 56 V68" />
+      <path d="M12 68 H38 M74 68 H156 M192 68 H230" />
+      <path d="M62 38 L86 18 H124 V38 Z" opacity=".6" /><path d="M130 18 H174 Q181 18 185 24 L194 38 H130 Z" opacity=".6" />
+    </>
+  ),
+};
+const ART_FOR = { van: "van", transporter: "van", kombi: "van", camper: "camper", suv: "suv", limousine: "car", kleinwagen: "car", sonstiges: "car" };
+
+export function VehicleArt({ body, className = "art" }) {
+  const k = ART_FOR[body] ?? "car";
+  return (
+    <svg className={className} viewBox="0 0 240 88" fill="none" stroke="currentColor" strokeWidth="2.4"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ART[k]}
+      <circle cx="56" cy={k === "car" || k === "suv" ? 68 : 70} r="15" /><circle cx="56" cy={k === "car" || k === "suv" ? 68 : 70} r="6" />
+      <circle cx="174" cy={k === "car" || k === "suv" ? 68 : 70} r="15" /><circle cx="174" cy={k === "car" || k === "suv" ? 68 : 70} r="6" />
     </svg>
   );
 }
