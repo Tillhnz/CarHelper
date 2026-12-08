@@ -34,8 +34,20 @@ class User(Base):
     ntfy_topic: Mapped[str | None] = mapped_column(String(200))
     reminders: Mapped[bool | None] = mapped_column(Boolean, default=True)
     last_vehicle_id: Mapped[int | None] = mapped_column(Integer)  # für „Erfassen“ vorausgewählt
+    # Verbindungen (Schlüssel werden nie an die Oberfläche zurückgegeben)
+    auto_accept: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    paperless_url: Mapped[str | None] = mapped_column(String(300))
+    paperless_token: Mapped[str | None] = mapped_column(String(200))
+    paperless_tag: Mapped[str | None] = mapped_column(String(100))
+    paperless_last_id: Mapped[int | None] = mapped_column(Integer)
+    paperless_hook: Mapped[str | None] = mapped_column(String(64), index=True)  # Schlüssel für den Webhook
+    paperless_checked: Mapped[datetime | None] = mapped_column(DateTime)
+    ha_url: Mapped[str | None] = mapped_column(String(300))
+    ha_token: Mapped[str | None] = mapped_column(String(400))
+    tk_key: Mapped[str | None] = mapped_column(String(64))
 
     vehicles: Mapped[list["Vehicle"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    suggestions: Mapped[list["Suggestion"]] = relationship(cascade="all, delete-orphan")
 
 
 class Vehicle(Base):
@@ -71,6 +83,8 @@ class Vehicle(Base):
     obd_last_seen: Mapped[datetime | None] = mapped_column(DateTime)
     obd_latest: Mapped[dict | None] = mapped_column(JSON)
     obd_battery_notified: Mapped[str | None] = mapped_column(String(10))
+    # Home Assistant: welche Entität liefert welchen Wert (odometer, fuel, battery, location, speed, running)
+    ha_entities: Mapped[dict | None] = mapped_column(JSON)
 
     user: Mapped[User] = relationship(back_populates="vehicles")
     items: Mapped[list["ServiceItem"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
@@ -82,6 +96,8 @@ class Vehicle(Base):
     dtcs: Mapped[list["DtcEntry"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
     trips: Mapped[list["Trip"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
     samples: Mapped[list["ObdSample"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    recurring: Mapped[list["RecurringCost"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
+    suggestions: Mapped[list["Suggestion"]] = relationship(cascade="all, delete-orphan", overlaps="suggestions")
 
 
 class OdometerReading(Base):
@@ -255,3 +271,38 @@ class Trip(Base):
     note: Mapped[str | None] = mapped_column(String(300))
     source: Mapped[str] = mapped_column(String(10), default="obd")
     vehicle: Mapped[Vehicle] = relationship(back_populates="trips")
+
+
+class RecurringCost(Base):
+    """Kosten, die regelmäßig anfallen (Versicherung, Steuer, Stellplatz). Werden am Stichtag selbst gebucht."""
+    __tablename__ = "recurring_costs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    category: Mapped[str] = mapped_column(String(20))
+    amount: Mapped[float] = mapped_column(Float)
+    interval_months: Mapped[int] = mapped_column(Integer, default=12)
+    next_date: Mapped[date] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(300))
+    active: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    vehicle: Mapped[Vehicle] = relationship(back_populates="recurring")
+
+
+class Suggestion(Base):
+    """Ein erkannter, noch nicht bestätigter Eintrag im Eingang (aus Paperless, OBD oder Home Assistant)."""
+    __tablename__ = "suggestions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    vehicle_id: Mapped[int | None] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # fuel | service | expense | vehicle
+    source: Mapped[str] = mapped_column(String(12))  # paperless | obd | ha | scan
+    status: Mapped[str] = mapped_column(String(10), default="open", index=True)  # open | accepted | dismissed
+    data: Mapped[dict] = mapped_column(JSON)
+    notes: Mapped[list | None] = mapped_column(JSON)  # was fehlt oder unsicher ist
+    complete: Mapped[bool | None] = mapped_column(Boolean, default=False)
+    title: Mapped[str | None] = mapped_column(String(200))
+    document_url: Mapped[str | None] = mapped_column(String(500))
+    external_id: Mapped[str | None] = mapped_column(String(80), index=True)  # z. B. paperless:123
+    happened_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    entry_type: Mapped[str | None] = mapped_column(String(12))
+    entry_id: Mapped[int | None] = mapped_column(Integer)

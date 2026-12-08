@@ -161,6 +161,8 @@ def export(user: User = Depends(current_user)):
             "tires": [tire_out(t, odo) for t in v.tire_sets],
             "dtcs": [dtc_out(d) for d in v.dtcs],
             "trips": [trip_out(t) for t in v.trips],
+            "recurring": [{"category": r.category, "amount": r.amount, "interval_months": r.interval_months,
+                           "next_date": iso(r.next_date), "note": r.note} for r in v.recurring],
         })
     headers = {"Content-Disposition": f'attachment; filename="carhelper-{iso(utcnow().date())}.json"'}
     import json

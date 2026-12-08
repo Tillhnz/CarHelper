@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { Loading, toast, useData, useLoad } from "../components/feedback.jsx";
 import { Field, Plate, Segmented, Status, UnitInput, VehicleArt, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
 import { dueText, fmtKm } from "../format.js";
+import ScanButton, { applyScan } from "../components/Scan.jsx";
 
 export const BODIES = { kleinwagen: "Kleinwagen", limousine: "Limousine", kombi: "Kombi", suv: "SUV", van: "Van", transporter: "Transporter", camper: "Camper", sonstiges: "Sonstiges" };
 export const FUELS = { benzin: "Benzin", diesel: "Diesel", hybrid: "Hybrid", elektro: "Elektro", lpg: "Autogas", cng: "Erdgas" };
@@ -123,7 +124,7 @@ export function VehicleFields({ f, set, full }) {
 export function NewVehicle() {
   const navigate = useNavigate();
   const { bump } = useData();
-  const [f, set] = useForm({ ...vehicleState(), current_km: "", hu_due: "", default_plan: true });
+  const [f, set, setF] = useForm({ ...vehicleState(), current_km: "", hu_due: "", default_plan: true });
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
@@ -143,7 +144,14 @@ export function NewVehicle() {
   };
   return (
     <form onSubmit={submit} style={{ maxWidth: 720 }}>
-      <div className="page-head"><div><h1>Fahrzeug anlegen</h1><p>Name, Antrieb und Bauform genügen. Alles andere geht auch später.</p></div></div>
+      <div className="page-head">
+        <div><h1>Fahrzeug anlegen</h1><p>Name, Antrieb und Bauform genügen. Mit einem Foto vom Fahrzeugschein füllt sich der Rest fast von selbst.</p></div>
+        <ScanButton onResult={(data) => setF((old) => {
+          const next = applyScan(old, data, false);
+          if (!old.name && (data.make || data.plate)) next.name = data.make ? `${data.make}${data.year ? " " + data.year : ""}` : data.plate;
+          return next;
+        })} />
+      </div>
       <div className="panel"><VehicleFields f={f} set={set} /></div>
       <div className="panel">
       <h2 style={{ marginBottom: "0.8rem" }}>Ausgangslage</h2>

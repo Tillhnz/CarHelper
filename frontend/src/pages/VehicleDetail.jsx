@@ -7,6 +7,8 @@ import { EXPENSE_CATEGORIES } from "../components/forms.jsx";
 import { Field, Icon, Plate, Segmented, Sheet, Status, UnitInput, VehicleArt, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
 import { dueText, fmtDate, fmtDateShort, fmtDateTime, fmtEur, fmtKm, fmtNum, intervalText, safeUrl, today } from "../format.js";
 import { VehicleFields, vehicleBody, vehicleState } from "./Vehicles.jsx";
+import ScanButton, { applyScan } from "../components/Scan.jsx";
+import { HaMapping, RecurringSection } from "./VehicleExtras.jsx";
 
 const TABS = [
   ["", "Wartung"], ["tanken", "Tanken"], ["kosten", "Kosten"], ["reifen", "Reifen"], ["fehler", "Fehlercodes"], ["obd", "OBD"], ["daten", "Daten"],
@@ -291,7 +293,8 @@ function CostTab({ v }) {
           {c.per_km == null && <p className="muted small" style={{ marginTop: "0.6rem" }}>Die Kosten je Kilometer erscheinen, sobald CarHelper genug Kilometerstände aus dem letzten Jahr kennt.</p>}
         </div>
       )}
-      <div className="section-head"><h2>Sonstige Kosten</h2><button className="btn small" onClick={() => capture("expense", { vehicleId: v.id })}>Kosten erfassen</button></div>
+      <RecurringSection v={v} />
+      <div className="section-head" style={{ marginTop: "2rem" }}><h2>Sonstige Kosten</h2><button className="btn small" onClick={() => capture("expense", { vehicleId: v.id })}>Kosten erfassen</button></div>
       <p className="muted small">Tanken und Werkstatt zählen automatisch mit. Hier stehen Versicherung, Steuer, Parken und alles andere.</p>
       {expenses.length === 0 ? <p className="muted">Noch nichts erfasst.</p> : (
         <ul className="rows">
@@ -538,8 +541,10 @@ function ObdTab({ v, onChange }) {
         </>
       )}
 
-      <div className={o.obd.configured ? "section" : ""}>
-        <h2 style={{ marginBottom: "0.6rem" }}>Adapter verbinden</h2>
+      <div className={o.obd.configured ? "section" : ""}><HaMapping v={v} onChange={onChange} /></div>
+
+      <div className="section">
+        <h2 style={{ marginBottom: "0.6rem" }}>Adapter direkt verbinden</h2>
         <div className="panel">
           <p>CarHelper nimmt Messpunkte von offenen OBD-Adaptern an. Getestet ist das Format des <strong>WiCAN Pro</strong> (HTTPS-Ziel mit AutoPID); eigene Skripte oder Home-Assistant-Automationen können dasselbe JSON schicken.</p>
           <p className="muted small">Der Carly-Adapter ist an die Carly-App gebunden und kann hier nicht senden. Fehlercodes daraus trägst du unter „Fehlercodes“ ein.</p>
@@ -580,7 +585,7 @@ function ObdTab({ v, onChange }) {
 function DataTab({ v, onSaved }) {
   const navigate = useNavigate();
   const { bump } = useData();
-  const [f, set] = useForm(vehicleState(v));
+  const [f, set, setF] = useForm(vehicleState(v));
   const save = async (e) => {
     e.preventDefault();
     try {
@@ -600,6 +605,10 @@ function DataTab({ v, onSaved }) {
   };
   return (
     <form onSubmit={save} className="panel" style={{ maxWidth: 760 }}>
+      <div className="actions" style={{ marginTop: 0, marginBottom: "1rem" }}>
+        <ScanButton onResult={(data) => setF((old) => applyScan(old, data, true))} />
+        <span className="muted small">füllt nur leere Felder</span>
+      </div>
       <VehicleFields f={f} set={set} full />
       <div className="actions">
         <button className="btn primary">Speichern</button>

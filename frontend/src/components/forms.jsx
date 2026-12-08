@@ -54,11 +54,12 @@ async function confirmDelete(path, what, onDone) {
 
 // ---------- Tanken ----------
 
-export function FuelForm({ vehicle, entry, onDone, onCancel }) {
+export function FuelForm({ vehicle, entry, preset, onDone, onCancel }) {
+  const p = preset ?? {};
   const [f, set] = useForm({
-    date: entry?.date ?? today(), odometer: entry?.odometer ?? "", liters: entry?.liters ?? "",
-    total_cost: entry?.total_cost ?? "", full: entry?.full ?? true, missed: entry?.missed ?? false,
-    station: entry?.station ?? "", note: entry?.note ?? "",
+    date: entry?.date ?? p.date ?? today(), odometer: entry?.odometer ?? p.odometer ?? "", liters: entry?.liters ?? p.liters ?? "",
+    total_cost: entry?.total_cost ?? p.total_cost ?? "", full: entry?.full ?? p.full ?? true, missed: entry?.missed ?? false,
+    station: entry?.station ?? p.station ?? "", note: entry?.note ?? p.note ?? "",
   });
   const [busy, run] = useSubmit(onDone);
   const price = numOrNull(f.total_cost) && numOrNull(f.liters) ? numOrNull(f.total_cost) / numOrNull(f.liters) : null;
@@ -105,14 +106,23 @@ export function FuelForm({ vehicle, entry, onDone, onCancel }) {
 
 export function ServiceForm({ vehicle, entry, preset, onDone, onCancel }) {
   const [items, setItems] = useState(null);
+  const p = preset ?? {};
   const [f, set, setF] = useForm({
-    date: entry?.date ?? today(), odometer: entry?.odometer ?? (vehicle?.odometer ?? ""), title: entry?.title ?? preset?.title ?? "",
-    workshop: entry?.workshop ?? "", cost: entry?.cost ?? "", note: entry?.note ?? "", document_url: entry?.document_url ?? "",
-    item_ids: entry?.items?.map((i) => i.id) ?? preset?.item_ids ?? [],
+    date: entry?.date ?? p.date ?? today(), odometer: entry?.odometer ?? p.odometer ?? (vehicle?.odometer ?? ""), title: entry?.title ?? p.title ?? "",
+    workshop: entry?.workshop ?? p.workshop ?? "", cost: entry?.cost ?? p.cost ?? "", note: entry?.note ?? "", document_url: entry?.document_url ?? p.document_url ?? "",
+    item_ids: entry?.items?.map((i) => i.id) ?? p.item_ids ?? [],
   });
   const [busy, run] = useSubmit(onDone);
   useEffect(() => {
-    api.get(`/vehicles/${vehicle.id}/plan`).then((p) => setItems(p.items)).catch(() => setItems([]));
+    api.get(`/vehicles/${vehicle.id}/plan`).then((pl) => {
+      setItems(pl.items);
+      // Aus einem Beleg erkannte Arbeiten (Schlüssel) auf die Planpunkte dieses Fahrzeugs abbilden
+      if (p.item_keys?.length && !p.item_ids?.length) {
+        const ids = pl.items.filter((i) => p.item_keys.includes(i.key)).map((i) => i.id);
+        setF((old) => ({ ...old, item_ids: ids }));
+      }
+    }).catch(() => setItems([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vehicle.id]);
   // Die Bezeichnung folgt den angehakten Punkten, bis man sie selbst ändert
   const [titleTouched, setTitleTouched] = useState(!!entry || !!preset?.title);
@@ -176,10 +186,11 @@ export function ServiceForm({ vehicle, entry, preset, onDone, onCancel }) {
 
 // ---------- Kosten ----------
 
-export function ExpenseForm({ vehicle, entry, onDone, onCancel }) {
+export function ExpenseForm({ vehicle, entry, preset, onDone, onCancel }) {
+  const p = preset ?? {};
   const [f, set] = useForm({
-    date: entry?.date ?? today(), category: entry?.category ?? "versicherung", amount: entry?.amount ?? "",
-    odometer: entry?.odometer ?? "", note: entry?.note ?? "", document_url: entry?.document_url ?? "",
+    date: entry?.date ?? p.date ?? today(), category: entry?.category ?? p.category ?? "versicherung", amount: entry?.amount ?? p.amount ?? "",
+    odometer: entry?.odometer ?? p.odometer ?? "", note: entry?.note ?? p.note ?? "", document_url: entry?.document_url ?? p.document_url ?? "",
   });
   const [busy, run] = useSubmit(onDone);
   const submit = (e) => run(e, async () => {

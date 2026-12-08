@@ -158,8 +158,24 @@ Home Assistant (Automation) ─JSON──────┘                        
    änderbar sein; das erfordert eine Änderungshistorie und ist bewusst ein eigener Schritt.
 3. *Später:* Fehlercodes direkt aus dem Adapter (Mode 03), Verbrauch aus MAF/Kraftstoffrate, Karten der Fahrten.
 
-## 7. Bewusst nicht in Version 1
+## 7. Automatisierung und der Eingang
 
-Gruppen, Einladungen, Mehrsprachigkeit, Fotos/Belege hochladen (stattdessen ein Feld für einen
-Paperless-Link pro Eintrag), automatische Wiederholung von Kosten (Versicherung und Steuer laufen über die
-Fristen).
+Ziel: Der Mensch tippt nur noch, was keine Maschine wissen kann. Alles Erkannte läuft durch eine Stelle, den
+**Eingang**. Ein Vorschlag nennt seine Quelle (Paperless, OBD, Home Assistant, Scan), zeigt die erkannten Werte und
+sagt ehrlich, was fehlt oder geschätzt ist.
+
+- **Selbst übernehmen nur, was eindeutig ist:** Fahrzeug sicher zugeordnet, Pflichtwerte vollständig, nichts geschätzt.
+  Dann speichert CarHelper und meldet es per ntfy. Der Eintrag bleibt normal bearbeitbar.
+- **Zusammenführen statt doppeln:** Beleg und Tankereignis desselben Tages werden ein Eintrag. Wiederkehrende
+  Kosten und die spätere Rechnung ebenso. Schon selbst Erfasstes wird nur verknüpft.
+- **Eine Lücke, ein Knopf:** Fehlt genau ein Wert, heißt der Knopf so („Kilometerstand ergänzen“) und öffnet das
+  vorausgefüllte Formular.
+- **Sichtbar, aber leise:** Offene Vorschläge stehen als Zähler in der Navigation und als Kachel über dem Cockpit.
+
+Home Assistant ist bewusst die Sammelstelle für Fahrzeugdaten: Was HA schon kennt (WiCAN, FordPass, die
+Handy-App), muss CarHelper nicht selbst anbinden.
+
+## 8. Bewusst noch nicht drin
+
+Gruppen, Einladungen, Mehrsprachigkeit, Belege direkt in CarHelper speichern (sie bleiben in Paperless und
+werden verlinkt).

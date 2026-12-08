@@ -38,6 +38,29 @@ Warum es so aussieht, wie es aussieht, steht in [docs/DESIGN.md](docs/DESIGN.md)
 Der Kilometerstand braucht keine eigene Pflege: Jeder Eintrag mit Kilometerstand (Tanken, Werkstatt, Kosten,
 Reifenwechsel, OBD) hält ihn aktuell.
 
+## Automatisierung: so wenig wie möglich eintippen
+
+CarHelper sammelt, was es aus anderen Quellen erkennt, im **Eingang**. Eindeutige Einträge übernimmt es selbst
+und meldet sie per ntfy (abschaltbar unter Einstellungen → Verbindungen), alles andere wartet auf einen Tipp.
+
+| Quelle | Was automatisch kommt | Einrichten |
+|---|---|---|
+| **Paperless-ngx** | Tankquittungen → Tankung (Liter, Betrag, Datum, Tankstelle). Werkstattrechnungen → Wartung mit erkannten Planpunkten (Öl, Filter, Bremsflüssigkeit …) und km-Stand. HU-Bericht → nächste HU. Versicherung und Kfz-Steuer → Kosten plus jährliche Wiederholung. Fahrzeugschein → Stammdaten. | Einstellungen → Verbindungen: Adresse, API-Token, Tag (Standard „Auto“). Optional ein Paperless-Arbeitsablauf „Dokument hinzugefügt“ → Webhook an die angezeigte Adresse, sonst wird alle 10 Minuten abgeholt. |
+| **OBD-Adapter** | Kilometerstand, Fahrten, Batterie. Springt der Tankfüllstand um mindestens 15 Prozentpunkte, entsteht eine Tankung mit geschätzter Menge (Tankinhalt × Anstieg). | Fahrzeug → OBD → Schlüssel erzeugen. Tankinhalt in den Fahrzeugdaten eintragen. |
+| **Home Assistant** | Dieselben Werte aus beliebigen HA-Entitäten: WiCAN-Sensoren, FordPass/FordConnect (Nugget), „Android Auto verbunden“ und Standort aus der HA-App für Fahrten. | Einstellungen → Verbindungen: Adresse und langlebiges Token. Dann Fahrzeug → OBD → Entitäten zuordnen. Abfrage jede Minute. |
+| **Tankerkönig** | Tankstelle und Literpreis am Standort, wenn eine Tankung erkannt wird. | Kostenloser API-Schlüssel von tankerkoenig.de unter Einstellungen → Verbindungen. |
+| **Fahrzeugschein-Foto** | Kennzeichen, FIN, Erstzulassung, Marke, Antrieb, Leistung, Bauform. | Knopf „Fahrzeugschein scannen“ beim Anlegen oder unter Daten. Texterkennung (Tesseract) ist im Container enthalten. |
+| **Wiederkehrende Kosten** | Versicherung, Steuer, Stellplatz am Stichtag gebucht. Kommt die Rechnung später über Paperless, wird nur der Betrag angepasst. | Fahrzeug → Kosten → Wiederkehrend. |
+
+**Wann wird automatisch übernommen?** Wenn das Fahrzeug eindeutig ist (Kennzeichen oder FIN im Beleg, oder nur
+ein Fahrzeug aktiv) und alle Pflichtwerte da sind. Typischer Fall: Tankquittung aus Paperless plus Tankereignis
+vom Adapter am selben Tag. CarHelper führt beides zusammen: Liter und Betrag vom Beleg, Kilometerstand vom
+Adapter. Geschätzte Mengen aus dem Füllstand werden nie ohne Beleg übernommen. Hast du die Tankung schon selbst
+erfasst, verknüpft CarHelper den Beleg nur.
+
+Belege lesen ist Texterkennung: Bei ungewöhnlichen Quittungen kann ein Wert fehlen. Dann steht im Eingang, was
+fehlt, und ein Tipp öffnet das vorausgefüllte Formular.
+
 ## OBD
 
 Der Carly Universal Adapter ist an die Carly-App gebunden und lässt sich nicht von fremder Software lesen.

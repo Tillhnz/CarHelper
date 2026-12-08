@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     obd_enabled: bool = True
     obd_retention_days: int = 90
 
+    # Hintergrundarbeiten: Home Assistant abfragen, Paperless abholen, wiederkehrende Kosten buchen
+    jobs_enabled: bool = True
+    ha_poll_seconds: int = 60
+    paperless_poll_minutes: int = 10
+
     class Config:
         env_file = ".env"
         extra = "ignore"

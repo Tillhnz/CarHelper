@@ -212,6 +212,7 @@ def cockpit(vehicle_id: int | None = None, user: User = Depends(current_user), d
         "dtc_first": next(({"code": d.code, "description": dtc_out(d)["description"]}
                            for d in sorted(v.dtcs, key=lambda d: d.date, reverse=True) if d.status == "open"), None),
         "recent": [{**r, "date": iso(r["date"])} for r in recent],
+        "inbox_open": sum(1 for s in user.suggestions if s.status == "open"),
     }
 
 

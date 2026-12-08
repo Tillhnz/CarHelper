@@ -3,6 +3,7 @@ import { api, download, setToken } from "../api.js";
 import { toast } from "../components/feedback.jsx";
 import { Field, Segmented, useForm } from "../components/ui.jsx";
 import { getTheme, setTheme } from "../theme.js";
+import Connections from "./Connections.jsx";
 
 export default function Settings({ user, onChange, onLogout }) {
   const [theme, setThemeState] = useState(getTheme());
@@ -34,7 +35,7 @@ export default function Settings({ user, onChange, onLogout }) {
   };
 
   return (
-    <div style={{ maxWidth: 680 }}>
+    <div style={{ maxWidth: 760 }}>
       <div className="page-head"><div><h1>Einstellungen</h1><p>{user.email}</p></div><button className="btn" onClick={onLogout}>Abmelden</button></div>
 
       <section className="panel">
@@ -52,6 +53,9 @@ export default function Settings({ user, onChange, onLogout }) {
           </div>
         </form>
       </section>
+
+      <h2 className="section" style={{ margin: "2rem 0.2rem 0.8rem" }}>Verbindungen</h2>
+      <Connections />
 
       <section className="panel">
         <h2 style={{ marginBottom: "0.8rem" }}>Darstellung</h2>

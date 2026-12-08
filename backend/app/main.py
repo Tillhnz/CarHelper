@@ -5,11 +5,10 @@ from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from . import notify
+from . import jobs, notify
 from .config import settings
 from .database import Base, engine, ensure_columns
-from .routers import auth, entries, stats, tires, vehicles
-from .routers import obd as obd_router
+from .routers import auth, automation, entries, obd as obd_router, stats, tires, vehicles
 
 log = logging.getLogger("carhelper")
 
@@ -21,6 +20,7 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
     ensure_columns()
     notify.start_background()
+    jobs.start_background()
     yield
 
 
@@ -42,7 +42,7 @@ async def guard(request, call_next):
     return response
 
 
-for r in (auth, vehicles, entries, tires, obd_router, stats):
+for r in (auth, vehicles, entries, tires, obd_router, stats, automation):
     app.include_router(r.router)
 
 

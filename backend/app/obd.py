@@ -23,7 +23,8 @@ ALIASES = {
     "rpm": ["rpm", "enginerpm", "enginespeed", "engrpm"],
     "coolant_c": ["coolant", "coolanttemp", "coolanttmp", "ect", "enginecoolanttemp", "enginecoolanttemperature", "coolanttemperature"],
     "battery_v": ["battery", "batteryvoltage", "battvolt", "battvoltage", "batt", "voltage", "vbat", "vbatt",
-                  "controlmodulevoltage", "12v", "battery12v", "auxbattery"],
+                  "controlmodulevoltage", "12v", "battery12v", "auxbattery", "batteryv"],
+    "running": ["running", "ignition", "engineon", "driving", "zuendung"],
     "odometer_km": ["odometer", "odo", "mileage", "kmstand", "odometerkm", "totaldistance"],
     "fuel_pct": ["fuel", "fuellevel", "fueltanklevel", "fueltank", "fuelpct", "fuellevelinput"],
     "ambient_c": ["ambient", "ambienttemp", "ambientairtemp", "ambienttemperature", "outsidetemp"],
@@ -112,7 +113,17 @@ def parse_payload(body) -> list[tuple[datetime | None, dict]]:
 
 
 def engine_running(d: dict) -> bool:
-    return (d.get("rpm") or 0) > 300 or (d.get("speed_kmh") or 0) > 0
+    return (d.get("rpm") or 0) > 300 or (d.get("speed_kmh") or 0) > 0 or d.get("running") == 1
+
+
+def haversine_km(lat1, lon1, lat2, lon2) -> float:
+    from math import asin, cos, radians, sin, sqrt
+    p1, p2 = radians(lat1), radians(lat2)
+    a = sin((p2 - p1) / 2) ** 2 + cos(p1) * cos(p2) * sin(radians(lon2 - lon1) / 2) ** 2
+    return 2 * 6371.0 * asin(sqrt(a))
+
+
+REFUEL_JUMP = 15  # Prozentpunkte Füllstand, ab denen ein Anstieg als Tanken zählt
 
 
 def battery_state(d: dict | None) -> str | None:
@@ -150,6 +161,10 @@ def _track_trip(db: Session, vehicle: Vehicle, ts: datetime, d: dict, prev_ts: d
         if trip.start_km is None and odo is not None:
             trip.start_km = odo - trip.distance_km
             trip.end_km = odo
+        elif "speed_kmh" not in d and d.get("lat") is not None and (prev or {}).get("lat") is not None:
+            hop = haversine_km(prev["lat"], prev["lon"], d["lat"], d["lon"])
+            if hop < 50:  # Sprünge durch schlechten Empfang ignorieren
+                trip.distance_km += hop
         elif step <= MAX_STEP_S:
             prev_speed = (prev or {}).get("speed_kmh") if prev_ts == trip.end_ts else None
             avg = (speed + prev_speed) / 2 if prev_speed is not None else speed
@@ -159,7 +174,7 @@ def _track_trip(db: Session, vehicle: Vehicle, ts: datetime, d: dict, prev_ts: d
     trip.samples += 1
 
 
-def ingest(db: Session, vehicle: Vehicle, body, now: datetime | None = None) -> dict:
+def ingest(db: Session, vehicle: Vehicle, body, now: datetime | None = None, source: str = "obd") -> dict:
     now = now or utcnow()
     points = parse_payload(body)
     stored = skipped = 0
@@ -174,6 +189,13 @@ def ingest(db: Session, vehicle: Vehicle, body, now: datetime | None = None) -> 
             continue
         db.add(ObdSample(vehicle_id=vehicle.id, ts=ts, data=data))
         _track_trip(db, vehicle, ts, data, last_ts, last_data)
+        before, after = last_data.get("fuel_pct"), data.get("fuel_pct")
+        if before is not None and after is not None and after - before >= REFUEL_JUMP and (last_ts is None or ts >= last_ts):
+            try:
+                _refuel(db, vehicle, ts, before, after, {**last_data, **data}, source)
+            except Exception:  # Tankerkennung ist ein Komfort und darf den Empfang nie stören
+                import logging
+                logging.getLogger("carhelper.obd").exception("Tankerkennung")
         if last_ts is None or ts >= last_ts:
             merged = {**last_data, **data} if last_ts and ts - last_ts < TRIP_GAP else dict(data)
             last_ts, last_data = ts, merged
@@ -202,3 +224,36 @@ def prune(db: Session, days: int) -> int:
     res = db.execute(delete(ObdSample).where(ObdSample.ts < cutoff))
     db.commit()
     return res.rowcount or 0
+
+
+def _refuel(db: Session, vehicle: Vehicle, ts: datetime, before: float, after: float, d: dict, source: str) -> None:
+    """Füllstand ist deutlich gestiegen: Tankung als Vorschlag anlegen, Menge geschätzt, Preis von Tankerkönig."""
+    from . import inbox, services as svc
+    from .integrations import tankerkoenig
+    user = vehicle.user
+    notes = []
+    liters = round(vehicle.tank_liters * (after - before) / 100, 1) if vehicle.tank_liters else None
+    if liters is None:
+        notes.append("Tankinhalt fehlt in den Fahrzeugdaten, Menge unbekannt")
+    else:
+        notes.append("Menge aus dem Füllstand geschätzt")
+    odo = d.get("odometer_km")
+    if odo is None:
+        known, when = svc.current_odometer(vehicle)
+        odo = known if when and (ts.date() - when).days <= 1 else None
+    if odo is None:
+        notes.append("Kilometerstand fehlt")
+    data = {"date": ts.date().isoformat(), "odometer": int(odo) if odo is not None else None, "liters": liters,
+            "full": after >= 95, "estimated": True, "level_before": round(before), "level_after": round(after)}
+    if user.tk_key and d.get("lat") is not None and d.get("lon") is not None:
+        try:
+            st = tankerkoenig.nearest(user.tk_key, d["lat"], d["lon"], tankerkoenig.fuel_type(vehicle.fuel))
+            if st:
+                data["station"], data["price_per_l"] = st["station"], st["price"]
+                if liters:
+                    data["total_cost"] = round(liters * st["price"], 2)
+                notes.append("Preis von Tankerkönig")
+        except tankerkoenig.TKError as e:
+            notes.append(str(e))
+    inbox.add(db, user, kind="fuel", source=source, data=data, notes=notes, vehicle=vehicle, certain=True,
+              happened_at=ts, external_id=f"{source}-refuel:{vehicle.id}:{ts.isoformat()}")

@@ -95,9 +95,11 @@ a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 35%, 
 
 .main { padding: 0.6rem clamp(1rem, 3vw, 2rem) 5rem; max-width: 1320px; margin: 0 auto; width: 100%; min-width: 0; }
 .tabbar { display: none; }
+.mobile-only { display: none !important; }
 
 @media (max-width: 860px) {
   .pillnav, .topnav .capture-btn { display: none; }
+  .mobile-only { display: grid !important; }
   .topnav { padding: calc(0.7rem + env(safe-area-inset-top)) 1rem 0.5rem; position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); }
   .main { padding: 0.4rem 0.75rem calc(7rem + env(safe-area-inset-bottom)); }
   .tabbar {
@@ -334,6 +336,30 @@ table.data td.r, table.data th.r { text-align: right; }
 .alert.soon { background: var(--soon-wash); }
 .alert.info { background: var(--tile); }
 .alert strong { font-weight: 650; }
+
+/* ---------- Eingang ---------- */
+
+.inbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--gap); }
+.inbox-item { display: flex; flex-direction: column; gap: 0.9rem; }
+.inbox-top { display: grid; grid-template-columns: auto 1fr auto; gap: 0.8rem; align-items: center; }
+.inbox-title { font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; letter-spacing: -0.02em; line-height: 1.15; }
+.inbox-kv { font-size: 0.9rem; gap: 0.25rem 1.2rem; }
+.inbox-notes { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.nav-badge { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem; margin-left: 0.4rem; border-radius: 999px; background: var(--sig); color: var(--sig-ink); font-size: 0.72rem; font-weight: 700; }
+.b-inbox { display: flex; align-items: center; gap: 1rem; text-decoration: none; }
+.b-inbox .big { font-family: var(--font-num); font-weight: 700; font-size: 1.35rem; letter-spacing: -0.02em; }
+@media (max-width: 560px) { .inbox-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Verbindungen ---------- */
+
+.conn { display: grid; gap: 0.9rem; }
+.conn-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.conn-state { font-size: 0.8rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--tile-2); color: var(--mute); }
+.conn-state.on { background: var(--ok-wash); color: var(--ok); }
+.copy { display: flex; gap: 0.5rem; align-items: center; }
+.copy code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--tile-2); padding: 0.55rem 0.7rem; border-radius: 10px; font-size: 0.82rem; }
+ol.steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; color: var(--mute); font-size: 0.9rem; }
+ol.steps strong { color: var(--ink); }
 
 /* ---------- Blatt (Erfassen) und Dialoge ---------- */
 

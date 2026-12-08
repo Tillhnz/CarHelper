@@ -64,7 +64,7 @@ def vehicle_full(v: Vehicle) -> dict:
         "power_kw": v.power_kw, "tank_liters": v.tank_liters, "purchase_date": iso(v.purchase_date),
         "purchase_price": v.purchase_price, "purchase_km": v.purchase_km, "sold_date": iso(v.sold_date),
         "sale_price": v.sale_price, "notes": v.notes, "km_per_day": _r(svc.km_per_day(v), 1),
-        "obd": obd_brief(v),
+        "obd": obd_brief(v), "ha_entities": v.ha_entities or {},
     })
     return base
 

@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
+import { api } from "../api.js";
 import { useData } from "./feedback.jsx";
 import { Icon } from "./ui.jsx";
 
@@ -14,15 +16,26 @@ export function Brand() {
 }
 
 export default function Shell({ children }) {
-  const { capture } = useData();
+  const { capture, version } = useData();
+  const [open, setOpen] = useState(0);
+  useEffect(() => {
+    const load = () => api.get("/inbox/count").then((r) => setOpen(r.open)).catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    return () => clearInterval(t);
+  }, [version]);
   return (
     <div className="shell">
       <header className="topnav">
         <Brand />
         <nav className="pillnav" aria-label="Hauptnavigation">
           {LINKS.map(([to, label]) => <NavLink key={to} to={to} end={to === "/"}>{label}</NavLink>)}
+          <NavLink to="/inbox">Eingang{open > 0 && <span className="nav-badge">{open}</span>}</NavLink>
         </nav>
         <div className="right">
+          <NavLink to="/inbox" className="iconbtn mobile-only" aria-label={`Eingang, ${open} offen`} style={{ position: "relative" }}>
+            <Icon name="inbox" />{open > 0 && <span className="nav-badge" style={{ position: "absolute", top: -4, right: -6, margin: 0 }}>{open}</span>}
+          </NavLink>
           <NavLink to="/settings" className="iconbtn" aria-label="Einstellungen"><Icon name="gear" /></NavLink>
           <button className="btn primary capture-btn" onClick={() => capture()}><Icon name="plus" size={18} /> Erfassen</button>
         </div>

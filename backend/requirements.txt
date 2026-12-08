@@ -9,3 +9,4 @@ pyjwt==2.15.1
 bcrypt==4.3.0
 httpx==0.29.0
 tzdata
+python-multipart==0.0.34

@@ -53,6 +53,25 @@ export async function download(path, fallbackName) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+/** Lädt eine Datei hoch (multipart). */
+export async function upload(path, file, field = "file") {
+  const form = new FormData();
+  form.append(field, file);
+  const token = getToken();
+  const res = await fetch(`/api${path}`, { method: "POST", body: form, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) {
+    let msg = `Fehler ${res.status}`;
+    try {
+      const data = await res.json();
+      if (typeof data.detail === "string") msg = data.detail;
+    } catch {
+      /* keine JSON-Antwort */
+    }
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
 export const api = {
   get: (p) => request("GET", p),
   post: (p, b) => request("POST", p, b ?? {}),

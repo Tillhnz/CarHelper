@@ -14,7 +14,7 @@ const FORMS = { fuel: FuelForm, service: ServiceForm, expense: ExpenseForm, read
 const TITLES = { fuel: "Tanken erfassen", service: "Wartung erfassen", expense: "Kosten erfassen", reading: "Kilometerstand erfassen", dtc: "Fehlercode erfassen" };
 
 /** Das Erfassen-Blatt: Art wählen, Fahrzeug ist vorausgewählt, nur das Nötige fragen. */
-export default function Capture({ kind: initialKind = "fuel", vehicleId, preset, entry, onClose, onSaved }) {
+export default function Capture({ kind: initialKind = "fuel", vehicleId, preset, entry, suggestionId, onClose, onSaved }) {
   const [kind, setKind] = useState(initialKind);
   const [vehicles, setVehicles] = useState(null);
   const [vid, setVid] = useState(vehicleId ?? null);
@@ -30,11 +30,18 @@ export default function Capture({ kind: initialKind = "fuel", vehicleId, preset,
 
   const vehicle = vehicles?.find((v) => v.id === vid);
   const Form = FORMS[kind];
-  const done = (res) => { onSaved?.(res); onClose(); };
+  const done = async (res) => {
+    // Kam das Formular aus dem Eingang, den Vorschlag mit dem neuen Eintrag verknüpfen
+    if (suggestionId && res?.id) {
+      await api.post(`/inbox/${suggestionId}/link`, { entry_type: kind, entry_id: res.id }).catch(() => {});
+    }
+    onSaved?.(res);
+    onClose();
+  };
 
   return (
     <Sheet title={entry ? TITLES[kind].replace("erfassen", "bearbeiten") : TITLES[kind]} onClose={onClose}>
-      {!entry && (
+      {!entry && !suggestionId && (
         <div className="kind-picker" role="group" aria-label="Was erfassen?">
           {KINDS.map(([k, label, icon]) => (
             <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
@@ -55,7 +62,7 @@ export default function Capture({ kind: initialKind = "fuel", vehicleId, preset,
               </select>
             </label>
           )}
-          {vehicle && <Form key={`${kind}-${vehicle.id}`} vehicle={vehicle} entry={entry} preset={preset} onDone={done} onCancel={onClose} />}
+          {vehicle && <Form key={`${kind}-${vehicle.id}`} vehicle={vehicle} entry={entry} preset={kind === initialKind ? preset : undefined} onDone={done} onCancel={onClose} />}
         </>
       )}
     </Sheet>

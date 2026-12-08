@@ -6,6 +6,7 @@ import { DataContext, ErrorBoundary, ToastHost } from "./components/feedback.jsx
 import Shell from "./components/Shell.jsx";
 import Cockpit from "./pages/Cockpit.jsx";
 import Login from "./pages/Login.jsx";
+import Inbox from "./pages/Inbox.jsx";
 import Logbook from "./pages/Logbook.jsx";
 import Settings from "./pages/Settings.jsx";
 import Stats from "./pages/Stats.jsx";
@@ -73,6 +74,7 @@ export default function App() {
             <Route path="/vehicles/:id/akte" element={<VehicleFile />} />
             <Route path="/vehicles/:id/:tab?" element={<VehicleDetail />} />
             <Route path="/log" element={<Logbook />} />
+            <Route path="/inbox" element={<Inbox />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/settings" element={<Settings user={user} onChange={setUser} onLogout={logout} />} />
             <Route path="/login" element={<Navigate to="/" replace />} />

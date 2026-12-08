@@ -16,6 +16,13 @@ export default function Cockpit() {
   const v = data.vehicle;
   return (
     <div className="bento">
+      {data.inbox_open > 0 && (
+        <Link className="tile dark b-inbox" to="/inbox" style={{ gridColumn: "1 / -1" }}>
+          <span className="type-dot" style={{ background: "var(--sig)", color: "var(--sig-ink)" }}><Icon name="log" size={18} /></span>
+          <span className="big">{data.inbox_open === 1 ? "1 Vorschlag im Eingang" : `${data.inbox_open} Vorschläge im Eingang`}</span>
+          <span className="sub" style={{ marginLeft: "auto" }}>Prüfen</span>
+        </Link>
+      )}
       <CarTile data={data} onChoose={choose} />
       <UrgentTile data={data} />
       <NextServiceTile data={data} />

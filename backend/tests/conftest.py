@@ -5,6 +5,7 @@ _db = os.path.join(tempfile.mkdtemp(), "test.db")
 os.environ["DATABASE_URL"] = f"sqlite:///{_db}"
 os.environ.setdefault("ALLOW_REGISTRATION", "true")
 os.environ["REMINDERS_ENABLED"] = "false"
+os.environ["JOBS_ENABLED"] = "false"
 os.environ["SECRET_KEY"] = "test-secret-key-0123456789"
 
 import itertools  # noqa: E402
