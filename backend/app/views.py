@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from . import catalog, obd
+from . import access, catalog, obd
 from . import services as svc
 from .clock import utcnow
 from .models import (
@@ -21,11 +21,10 @@ from .models import (
 )
 
 
-def own_vehicle(db: Session, user: User, vehicle_id: int) -> Vehicle:
-    v = db.get(Vehicle, vehicle_id)
-    if v is None or v.user_id != user.id:
-        raise HTTPException(404, "Fahrzeug nicht gefunden")
-    return v
+def own_vehicle(db: Session, user: User, vehicle_id: int, need: str | None = None) -> Vehicle:
+    """Fahrzeug, auf das der Nutzer Zugriff hat (eigen oder geteilt). need: read, write, owner;
+    ohne Angabe folgt es der HTTP-Methode (siehe access.py)."""
+    return access.check(user, db.get(Vehicle, vehicle_id), need)
 
 
 def own(db: Session, user: User, model, obj_id: int):
@@ -34,8 +33,9 @@ def own(db: Session, user: User, model, obj_id: int):
     vehicle = getattr(obj, "vehicle", None) if obj is not None else None
     if vehicle is None and obj is not None and hasattr(obj, "tire_set"):
         vehicle = obj.tire_set.vehicle
-    if obj is None or vehicle is None or vehicle.user_id != user.id:
+    if obj is None or vehicle is None or access.role_for(user, vehicle) is None:
         raise HTTPException(404, "Nicht gefunden")
+    access.check(user, vehicle)
     return obj
 
 
@@ -47,9 +47,14 @@ def utc(dt: datetime | None) -> str | None:
     return dt.isoformat() + "Z" if dt else None
 
 
-def vehicle_brief(v: Vehicle) -> dict:
+def vehicle_brief(v: Vehicle, user: User | None = None) -> dict:
     odo, odo_date = svc.current_odometer(v)
-    return {
+    extra = {}
+    if user is not None:
+        role = access.role_for(user, v)
+        extra = {"access": role, "shared_by": (v.user.name or v.user.email) if role != "owner" else None,
+                 "shared": bool(v.shares)}
+    return {**extra,
         "id": v.id, "name": v.name, "make": v.make, "model": v.model, "variant": v.variant, "body": v.body, "icon": v.icon,
         "body_label": catalog.BODIES.get(v.body, v.body), "fuel": v.fuel, "fuel_label": catalog.FUELS.get(v.fuel, v.fuel),
         "transmission": v.transmission, "year": v.year, "plate": v.plate, "sold": v.sold_date is not None,
@@ -57,8 +62,8 @@ def vehicle_brief(v: Vehicle) -> dict:
     }
 
 
-def vehicle_full(v: Vehicle) -> dict:
-    base = vehicle_brief(v)
+def vehicle_full(v: Vehicle, user: User | None = None) -> dict:
+    base = vehicle_brief(v, user)
     base.update({
         "first_registration": iso(v.first_registration), "vin": v.vin, "engine_code": v.engine_code,
         "power_kw": v.power_kw, "tank_liters": v.tank_liters, "purchase_date": iso(v.purchase_date),

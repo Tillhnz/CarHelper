@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import catalog, inbox
+from .. import access, catalog, inbox
 from ..database import SessionLocal, get_db
 from ..integrations import homeassistant, ocr, paperless, parsers, tankerkoenig
 from ..models import RecurringCost, Suggestion, User
@@ -164,7 +164,7 @@ class HaMappingIn(BaseModel):
 
 @router.put("/vehicles/{vid}/ha")
 def save_ha_mapping(vid: int, data: HaMappingIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    v = own_vehicle(db, user, vid)
+    v = own_vehicle(db, user, vid, need="owner")  # die Entitäten gehören zum Home Assistant des Besitzers
     clean = {k: e.strip() for k, e in data.entities.items() if e and e.strip()}
     v.ha_entities = clean or None
     db.commit()
@@ -190,7 +190,7 @@ def tk_test(user: User = Depends(current_user)):
 # ---------- Eingang ----------
 
 def suggestion_out(s: Suggestion, user: User) -> dict:
-    v = next((x for x in user.vehicles if x.id == s.vehicle_id), None)
+    v = next((x for x in access.vehicles_for(user) if x.id == s.vehicle_id), None)
     return {
         "id": s.id, "kind": s.kind, "source": s.source, "status": s.status, "title": s.title, "data": s.data,
         "notes": s.notes or [], "complete": bool(s.complete), "document_url": s.document_url,

@@ -21,7 +21,7 @@ export default function Capture({ kind: initialKind = "fuel", vehicleId, preset,
 
   useEffect(() => {
     api.get("/vehicles").then((vs) => {
-      const active = vs.filter((v) => !v.sold || v.id === vehicleId);
+      const active = vs.filter((v) => (!v.sold || v.id === vehicleId) && v.access !== "view");
       setVehicles(active);
       if (vid == null) api.get("/me").then((me) => setVid(active.find((v) => v.id === me.last_vehicle_id)?.id ?? active[0]?.id ?? null));
     }).catch(() => setVehicles([]));

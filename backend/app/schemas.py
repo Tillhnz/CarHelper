@@ -28,6 +28,8 @@ def _url(v: str | None) -> str | None:
 class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=10, max_length=200)
+    invite: str | None = Field(None, max_length=100)  # Einladungslink: erlaubt die Registrierung auch, wenn sie zu ist
+    name: str | None = Field(None, max_length=80)
 
 
 class LoginIn(BaseModel):

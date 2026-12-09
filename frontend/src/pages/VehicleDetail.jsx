@@ -9,6 +9,7 @@ import { dueText, fmtDate, fmtDateShort, fmtDateTime, fmtEur, fmtKm, fmtNum, int
 import { VehicleFields, vehicleBody, vehicleState } from "./Vehicles.jsx";
 import ScanButton, { applyScan } from "../components/Scan.jsx";
 import { HaMapping, RecurringSection } from "./VehicleExtras.jsx";
+import SharePanel from "../components/SharePanel.jsx";
 import { ModelPlanSheet } from "../components/ModelPicker.jsx";
 import DiagnosisImport from "../components/DiagnosisImport.jsx";
 const TripsTab = lazy(() => import("./Trips.jsx")); // Karte (Leaflet) nur laden, wenn gebraucht
@@ -29,12 +30,13 @@ export default function VehicleDetail() {
         <VehicleArt body={v.body} icon={v.icon} className="vh-art" />
         <div style={{ position: "relative" }}>
           <div style={{ display: "flex", gap: "0.7rem", alignItems: "center", flexWrap: "wrap" }}><h1>{v.name}</h1><Plate plate={v.plate} /></div>
-          <div className="sub" style={{ marginTop: 6 }}>{[[v.make, v.model, v.variant].filter(Boolean).join(" "), v.sold ? "verkauft" : null].filter(Boolean).join(" · ")}</div>
+          <div className="sub" style={{ marginTop: 6 }}>{[[v.make, v.model, v.variant].filter(Boolean).join(" "), v.sold ? "verkauft" : null,
+            v.access !== "owner" ? `geteilt von ${v.shared_by}${v.access === "view" ? ", nur ansehen" : ""}` : null].filter(Boolean).join(" · ")}</div>
           {v.odometer != null && <div className="odo" style={{ fontSize: "2.6rem", marginTop: 10 }}>{fmtKm(v.odometer)}<small>km</small></div>}
         </div>
         <div className="actions" style={{ marginTop: 0, position: "relative" }}>
           <Link className="btn" style={{ background: "var(--dark-2)", color: "var(--dark-ink)" }} to={`/vehicles/${v.id}/akte`}><Icon name="print" size={18} /> Akte</Link>
-          {!v.sold && <button className="btn primary" onClick={() => capture(captureKind, { vehicleId: v.id })}><Icon name="plus" size={18} /> Erfassen</button>}
+          {!v.sold && v.access !== "view" && <button className="btn primary" onClick={() => capture(captureKind, { vehicleId: v.id })}><Icon name="plus" size={18} /> Erfassen</button>}
         </div>
       </div>
       <nav className="tabs" aria-label="Bereiche">
@@ -556,6 +558,9 @@ function ObdTab({ v, onChange }) {
         </>
       )}
 
+      {v.access !== "owner" ? (
+        <p className="muted small section">Adapter und Home Assistant verbindet {v.shared_by}, der das Fahrzeug angelegt hat. Die Werte siehst du hier trotzdem.</p>
+      ) : <>
       <div className={o.obd.configured ? "section" : ""}><HaMapping v={v} onChange={onChange} /></div>
 
       <div className="section">
@@ -591,6 +596,7 @@ function ObdTab({ v, onChange }) {
           </div>
         </div>
       </div>
+      </>}
     </>
   );
 }
@@ -619,17 +625,26 @@ function DataTab({ v, onSaved }) {
     navigate("/vehicles");
   };
   return (
-    <form onSubmit={save} className="panel" style={{ maxWidth: 760 }}>
-      <div className="actions" style={{ marginTop: 0, marginBottom: "1rem" }}>
-        <ScanButton onResult={(data) => setF((old) => applyScan(old, data, true))} />
-        <span className="muted small">füllt nur leere Felder</span>
-      </div>
-      <VehicleFields f={f} set={set} full />
-      <div className="actions">
-        <button className="btn primary">Speichern</button>
-        <span className="spacer" />
-        <button type="button" className="btn ghost danger" onClick={remove}>Fahrzeug löschen</button>
-      </div>
-    </form>
+    <>
+      <form onSubmit={save} className="panel" style={{ maxWidth: 760 }}>
+        {v.access !== "view" && (
+          <div className="actions" style={{ marginTop: 0, marginBottom: "1rem" }}>
+            <ScanButton onResult={(data) => setF((old) => applyScan(old, data, true))} />
+            <span className="muted small">füllt nur leere Felder</span>
+          </div>
+        )}
+        <fieldset disabled={v.access === "view"} style={{ border: 0, padding: 0, margin: 0 }}>
+          <VehicleFields f={f} set={set} full />
+        </fieldset>
+        {v.access !== "view" && (
+          <div className="actions">
+            <button className="btn primary">Speichern</button>
+            <span className="spacer" />
+            {v.access === "owner" && <button type="button" className="btn ghost danger" onClick={remove}>Fahrzeug löschen</button>}
+          </div>
+        )}
+      </form>
+      <SharePanel v={v} />
+    </>
   );
 }

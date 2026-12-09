@@ -45,6 +45,7 @@ function VehicleTile({ v }) {
           <span className="name">{v.name}</span><Plate plate={v.plate} />
         </div>
         <div className="sub">{[[v.make, v.model].filter(Boolean).join(" "), v.year, v.fuel_label].filter(Boolean).join(" · ")}</div>
+        {v.access && v.access !== "owner" && <div className="share-tag">geteilt von {v.shared_by}{v.access === "view" ? ", nur ansehen" : ""}</div>}
       </div>
       <VehicleArt body={v.body} icon={v.icon} />
       <div className="foot">

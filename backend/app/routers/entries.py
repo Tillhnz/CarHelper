@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from .. import catalog
+from .. import access, catalog
 from .. import services as svc
 from ..database import get_db
 from ..models import (
@@ -238,7 +238,7 @@ def delete_dtc(did: int, user: User = Depends(current_user), db: Session = Depen
 @router.get("/log")
 def logbook(vehicle_id: int | None = None, type: str | None = None, limit: int = 200,
             user: User = Depends(current_user), db: Session = Depends(get_db)):
-    vehicles = [own_vehicle(db, user, vehicle_id)] if vehicle_id else list(user.vehicles)
+    vehicles = [own_vehicle(db, user, vehicle_id)] if vehicle_id else list(access.vehicles_for(user))
     rows = []
     for v in vehicles:
         segs = {s["entry_id"]: s for s in svc.consumption_segments(v.fuel_entries)}

@@ -21,7 +21,7 @@ MAX_BODY = 1_000_000
 @router.post("/vehicles/{vid}/obd/token")
 def create_token(vid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Erzeugt einen neuen Schlüssel. Ein alter wird damit ungültig. Der Schlüssel erscheint nur dieses eine Mal."""
-    v = own_vehicle(db, user, vid)
+    v = own_vehicle(db, user, vid, need="owner")
     token = obd.new_token()
     v.obd_token_hash = obd.hash_token(token)
     v.obd_token_hint = token[-4:]
@@ -31,7 +31,7 @@ def create_token(vid: int, user: User = Depends(current_user), db: Session = Dep
 
 @router.delete("/vehicles/{vid}/obd/token", status_code=204)
 def revoke_token(vid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    v = own_vehicle(db, user, vid)
+    v = own_vehicle(db, user, vid, need="owner")
     v.obd_token_hash = v.obd_token_hint = None
     db.commit()
 

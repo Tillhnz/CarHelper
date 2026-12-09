@@ -5,7 +5,8 @@ import Capture from "./components/Capture.jsx";
 import { DataContext, ErrorBoundary, ToastHost } from "./components/feedback.jsx";
 import Shell from "./components/Shell.jsx";
 import Cockpit from "./pages/Cockpit.jsx";
-import Login from "./pages/Login.jsx";
+import Login, { AcceptInvite } from "./pages/Login.jsx";
+import Users from "./pages/Users.jsx";
 import Inbox from "./pages/Inbox.jsx";
 import Logbook from "./pages/Logbook.jsx";
 import Settings from "./pages/Settings.jsx";
@@ -77,7 +78,8 @@ export default function App() {
             <Route path="/inbox" element={<Inbox />} />
             <Route path="/stats" element={<Stats />} />
             <Route path="/settings" element={<Settings user={user} onChange={setUser} onLogout={logout} />} />
-            <Route path="/login" element={<Navigate to="/" replace />} />
+            <Route path="/login" element={<AcceptInvite />} />
+            {user.is_admin && <Route path="/users" element={<Users />} />}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ErrorBoundary>

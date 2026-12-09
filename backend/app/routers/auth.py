@@ -27,7 +27,7 @@ _DUMMY_HASH = hash_password("dummy-password-for-timing")
 
 def user_out(u: User) -> dict:
     return {
-        "id": u.id, "email": u.email, "role": u.role, "is_admin": u.role == "admin",
+        "id": u.id, "email": u.email, "name": u.name, "role": u.role, "is_admin": u.role == "admin",
         "ntfy_topic": u.ntfy_topic, "ntfy_server": settings.ntfy_server, "reminders": u.reminders is not False,
         "reminders_enabled": settings.reminders_enabled, "last_vehicle_id": u.last_vehicle_id,
     }
@@ -49,15 +49,21 @@ def public_config(db: Session = Depends(get_db)):
 @router.post("/auth/register", status_code=201)
 def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)):
     ratelimit.check_register(ratelimit.client_ip(request))
+    from .sharing import find_token, redeem_invite
     first_user = db.scalar(select(User.id).limit(1)) is None
-    if not first_user and not settings.allow_registration:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Die Registrierung ist geschlossen.")
+    if data.invite:
+        find_token(db, data.invite, "invite")  # wirft, wenn ungültig
+    elif not first_user and not settings.allow_registration:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Die Registrierung ist geschlossen. Du brauchst einen Einladungslink.")
     email = data.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Für diese E-Mail gibt es schon ein Konto.")
     user = User(email=email, password_hash=hash_password(data.password), token_version=0,
-                role="admin" if first_user else "user", active=True)
+                role="admin" if first_user else "user", active=True, name=(data.name or "").strip() or None)
     db.add(user)
+    db.flush()
+    if data.invite:
+        redeem_invite(db, data.invite, user)
     db.commit()
     return {"access_token": create_token(user), "token_type": "bearer"}
 

@@ -32,7 +32,8 @@ def _norm(s: str | None) -> str:
 
 def match_vehicle(user: User, text: str) -> tuple[Vehicle | None, bool]:
     """Fahrzeug über Kennzeichen, FIN oder Name im Text finden. Zweiter Wert: Zuordnung ist eindeutig."""
-    active = [v for v in user.vehicles if not v.sold_date]
+    from . import access
+    active = [v for v in access.vehicles_for(user, write=True) if not v.sold_date]
     flat = _norm(text)
     hits = [v for v in active if (v.plate and len(_norm(v.plate)) >= 4 and _norm(v.plate) in flat)
             or (v.vin and _norm(v.vin) in flat)]
@@ -186,7 +187,8 @@ def accept(db: Session, user: User, s: Suggestion, data: dict | None = None, veh
     d = {**(s.data or {}), **(data or {})}
     vid = vehicle_id or s.vehicle_id
     v = db.get(Vehicle, vid) if vid else None
-    if v is None or v.user_id != user.id:
+    from . import access
+    if v is None or access.role_for(user, v) not in ("owner", "edit"):
         raise ValueError("Kein Fahrzeug gewählt")
     day = date.fromisoformat(d["date"]) if d.get("date") else svc.today()
     entry_type, entry_id = s.kind, None

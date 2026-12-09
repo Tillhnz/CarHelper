@@ -26,6 +26,7 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    name: Mapped[str | None] = mapped_column(String(80))  # Anzeigename, z. B. als Fahrer im Fahrtenbuch
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(10), default="user")
     active: Mapped[bool | None] = mapped_column(Boolean, default=True)
@@ -50,6 +51,37 @@ class User(Base):
     vehicles: Mapped[list["Vehicle"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     suggestions: Mapped[list["Suggestion"]] = relationship(cascade="all, delete-orphan")
     places: Mapped[list["Place"]] = relationship(cascade="all, delete-orphan")
+    shares: Mapped[list["VehicleShare"]] = relationship(back_populates="user", cascade="all, delete-orphan",
+                                                        foreign_keys="VehicleShare.user_id")
+
+
+class VehicleShare(Base):
+    """Ein Fahrzeug, das ein anderes Konto mitbenutzt. role: edit (eintragen) oder view (nur ansehen)."""
+    __tablename__ = "vehicle_shares"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    role: Mapped[str] = mapped_column(String(10), default="edit")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    vehicle: Mapped["Vehicle"] = relationship(back_populates="shares")
+    user: Mapped[User] = relationship(back_populates="shares", foreign_keys=[user_id])
+
+
+class AuthToken(Base):
+    """Einmal-Link: Einladung (neues Konto, optional mit geteiltem Fahrzeug) oder Passwort neu setzen."""
+    __tablename__ = "auth_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))  # invite | reset
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))  # bei reset
+    vehicle_id: Mapped[int | None] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"))  # bei invite
+    share_role: Mapped[str | None] = mapped_column(String(10))
+    note: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    used_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class Place(Base):
@@ -116,6 +148,7 @@ class Vehicle(Base):
     samples: Mapped[list["ObdSample"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
     recurring: Mapped[list["RecurringCost"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
     suggestions: Mapped[list["Suggestion"]] = relationship(cascade="all, delete-orphan", overlaps="suggestions")
+    shares: Mapped[list["VehicleShare"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")
 
 
 class OdometerReading(Base):

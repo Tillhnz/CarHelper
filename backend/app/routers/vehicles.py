@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from .. import catalog, modeldb
+from .. import access, catalog, modeldb
 from .. import services as svc
 from ..database import get_db
 from ..models import OdometerReading, ServiceItem, User, Vehicle
@@ -26,7 +26,8 @@ router = APIRouter(prefix="/api", tags=["vehicles"])
 
 
 def _vehicles(user: User) -> list[Vehicle]:
-    return sorted(user.vehicles, key=lambda v: (v.sold_date is not None, v.position or 0, v.id))
+    # eigene zuerst, dann geteilte
+    return sorted(access.vehicles_for(user), key=lambda v: (v.sold_date is not None, v.user_id != user.id, v.position or 0, v.id))
 
 
 @router.get("/catalog")
@@ -45,7 +46,7 @@ def list_vehicles(user: User = Depends(current_user)):
     out = []
     for v in _vehicles(user):
         rows = svc.plan(v)
-        b = vehicle_brief(v)
+        b = vehicle_brief(v, user)
         b["due"] = sum(1 for _, st in rows if st.status == "due")
         b["soon"] = sum(1 for _, st in rows if st.status == "soon")
         nxt = next(((i, st) for i, st in rows if st.status in ("due", "soon", "ok")), None)
@@ -101,12 +102,12 @@ def create_vehicle(data: VehicleCreate, user: User = Depends(current_user), db: 
     user.last_vehicle_id = v.id
     db.commit()
     db.refresh(v)
-    return vehicle_full(v)
+    return vehicle_full(v, user)
 
 
 @router.get("/vehicles/{vid}")
 def get_vehicle(vid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return vehicle_full(own_vehicle(db, user, vid))
+    return vehicle_full(own_vehicle(db, user, vid), user)
 
 
 @router.put("/vehicles/{vid}")
@@ -115,12 +116,12 @@ def update_vehicle(vid: int, data: VehicleIn, user: User = Depends(current_user)
     for k, val in data.model_dump().items():
         setattr(v, k, val)
     db.commit()
-    return vehicle_full(v)
+    return vehicle_full(v, user)
 
 
 @router.delete("/vehicles/{vid}", status_code=204)
 def delete_vehicle(vid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    v = own_vehicle(db, user, vid)
+    v = own_vehicle(db, user, vid, need="owner")
     if user.last_vehicle_id == v.id:
         user.last_vehicle_id = None
     db.delete(v)
@@ -129,7 +130,7 @@ def delete_vehicle(vid: int, user: User = Depends(current_user), db: Session = D
 
 @router.post("/vehicles/{vid}/select", status_code=204)
 def select_vehicle(vid: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    user.last_vehicle_id = own_vehicle(db, user, vid).id
+    user.last_vehicle_id = own_vehicle(db, user, vid, need="read").id
     db.commit()
 
 
@@ -212,8 +213,8 @@ def cockpit(vehicle_id: int | None = None, user: User = Depends(current_user), d
         + [{"type": "expense", "date": e.date, "title": catalog.EXPENSE_CATEGORIES.get(e.category, e.category), "amount": e.amount} for e in v.expenses],
         key=lambda r: r["date"], reverse=True)[:5]
     return {
-        "vehicles": [vehicle_brief(x) for x in vehicles],
-        "vehicle": vehicle_full(v),
+        "vehicles": [vehicle_brief(x, user) for x in vehicles],
+        "vehicle": vehicle_full(v, user),
         "next": [item_out(i, st) for i, st in rows][:8],
         "counts": {s: sum(1 for _, st in rows if st.status == s) for s in ("due", "soon", "ok", "unknown", "nointerval")},
         "hu": hu_out,
@@ -247,7 +248,7 @@ def vehicle_file(vid: int, user: User = Depends(current_user), db: Session = Dep
         ownership = {"value_loss": value_loss, "total": total,
                      "per_km": round(total / owned_km, 3) if total is not None and owned_km else None}
     return {
-        "vehicle": vehicle_full(v),
+        "vehicle": vehicle_full(v, user),
         "generated": svc.today().isoformat(),
         "plan": [item_out(i, st) for i, st in svc.plan(v)],
         "services": [service_out(s) for s in sorted(v.services, key=lambda s: (s.date, s.id), reverse=True)],

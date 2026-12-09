@@ -50,6 +50,11 @@ Warum es so aussieht, wie es aussieht, steht in [docs/DESIGN.md](docs/DESIGN.md)
 - **Logbuch** über alle Fahrzeuge, **Auswertung** mit Kosten je Monat, Verbrauch und Fahrleistung.
 - **Erinnerungen** per ntfy, einmal am Tag, jeder Punkt nur einmal je Stufe.
 - **OBD-Anbindung** (siehe unten): Live-Werte, Fahrten, Kilometerstand, Batteriewächter.
+- **Mehrere Nutzer:** Jedes Konto hat eigene Fahrzeuge. Fahrzeuge lassen sich mit anderen Konten teilen
+  („Darf eintragen“ oder „Nur ansehen“); löschen, teilen und den OBD-Adapter verwalten nur, wer es angelegt hat.
+  Admins laden per Einladungslink ein (auf Wunsch gleich mit geteiltem Fahrzeug), sperren Konten, vergeben
+  Admin-Rechte und erzeugen Links zum Passwort-Zurücksetzen. Der Name des Kontos erscheint als Fahrer im
+  Fahrtenbuch.
 - Mehrere Fahrzeuge, verkaufte wandern ins Archiv. Hell und dunkel. Installierbar als App (PWA).
 
 Der Kilometerstand braucht keine eigene Pflege: Jeder Eintrag mit Kilometerstand (Tanken, Werkstatt, Kosten,

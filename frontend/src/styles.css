@@ -566,3 +566,24 @@ ol.steps strong { color: var(--ink); }
   .trip-time { grid-row: auto; }
   .trip-km { grid-column: 1; }
 }
+
+/* ---------- Nutzer und Teilen ---------- */
+.invite-note { margin: 0; padding: 0.7rem 0.9rem; border-radius: var(--r-sm); background: var(--sig-wash); font-weight: 550; }
+.invite-note.bad { background: var(--due-wash); color: var(--due); }
+.share-tag { display: inline-block; margin-top: 0.45rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  background: var(--dark-2); color: var(--dark-ink); }
+.vehicle-tile:not(.dark) .share-tag { background: var(--tile-2); color: var(--ink); }
+.member-row, .user-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0.5rem 1rem; padding: 0.8rem 0; }
+.member-row { grid-template-columns: 1fr auto; }
+.member-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.user-tags { display: flex; gap: 0.3rem; }
+.share-add { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem 1rem; align-items: end; margin-top: 1rem; }
+.share-add > :first-child { grid-column: 1 / -1; }
+.copy-link { padding: 0.9rem 1rem; border-radius: var(--r-md); background: var(--ok-wash); margin-top: 0.8rem; }
+.copy-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.copy-row input { flex: 1 1 260px; font-family: var(--font-num); font-size: 0.85rem; }
+@media (max-width: 720px) {
+  .user-row { grid-template-columns: 1fr auto; }
+  .user-row .member-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .share-add { grid-template-columns: 1fr; }
+}

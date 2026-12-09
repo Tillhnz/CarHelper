@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api, download, setToken } from "../api.js";
 import { toast } from "../components/feedback.jsx";
 import { Field, Segmented, useForm } from "../components/ui.jsx";
@@ -10,6 +11,12 @@ export default function Settings({ user, onChange, onLogout }) {
   const [theme, setThemeState] = useState(getTheme());
   const [f, set] = useForm({ ntfy_topic: user.ntfy_topic ?? "", reminders: user.reminders });
   const [pw, setPw] = useForm({ current: "", next: "" });
+  const [name, setName] = useState(user.name ?? "");
+  const saveName = async (e) => {
+    e.preventDefault();
+    try { const r = await api.put("/me/name", { name }); onChange({ ...user, name: r.name }); toast("Name gespeichert"); }
+    catch (err) { toast(err.message, { error: true }); }
+  };
 
   const saveNtfy = async (e) => {
     e.preventDefault();
@@ -38,6 +45,21 @@ export default function Settings({ user, onChange, onLogout }) {
   return (
     <div style={{ maxWidth: 760 }}>
       <div className="page-head"><div><h1>Einstellungen</h1><p>{user.email}</p></div><button className="btn" onClick={onLogout}>Abmelden</button></div>
+
+      <section className="panel">
+        <h2 style={{ marginBottom: "0.4rem" }}>Profil</h2>
+        <form onSubmit={saveName} className="grid-2">
+          <Field label="Dein Name" hint="Erscheint als Fahrer im Fahrtenbuch und bei geteilten Fahrzeugen">
+            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" />
+          </Field>
+          <div className="actions" style={{ marginTop: 0, alignSelf: "end" }}><button className="btn">Speichern</button></div>
+        </form>
+        {user.is_admin && (
+          <div className="actions">
+            <Link className="btn" to="/users">Nutzer verwalten und einladen</Link>
+          </div>
+        )}
+      </section>
 
       <section className="panel">
         <h2 style={{ marginBottom: "0.4rem" }}>Erinnerungen</h2>

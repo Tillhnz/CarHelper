@@ -75,7 +75,7 @@ def create_trip(vid: int, data: TripCreate, user: User = Depends(current_user), 
     dist = data.distance_km if data.distance_km is not None else data.end_km - data.start_km
     t = Trip(vehicle_id=v.id, start_ts=start, end_ts=end, start_km=data.start_km, end_km=data.end_km, distance_km=dist,
              samples=0, source="manual", start_place=data.start_place, end_place=data.end_place, purpose=data.purpose,
-             note=data.note, partner=data.partner, driver=data.driver, geocoded=True)
+             note=data.note, partner=data.partner, driver=data.driver or user.name, geocoded=True)
     db.add(t)
     db.commit()
     return logbook.trip_row(t, user.places)
