@@ -85,6 +85,8 @@ class Vehicle(Base):
     obd_battery_notified: Mapped[str | None] = mapped_column(String(10))
     # Home Assistant: welche Entität liefert welchen Wert (odometer, fuel, battery, location, speed, running)
     ha_entities: Mapped[dict | None] = mapped_column(JSON)
+    # Modelldatenbank: {model, engine, gearbox, regime, awd}, Grundlage für vorgeschlagene Intervalle
+    profile: Mapped[dict | None] = mapped_column(JSON)
 
     user: Mapped[User] = relationship(back_populates="vehicles")
     items: Mapped[list["ServiceItem"]] = relationship(back_populates="vehicle", cascade="all, delete-orphan")

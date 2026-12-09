@@ -5,7 +5,7 @@ import { Loading, toast, useData, useLoad } from "../components/feedback.jsx";
 import { Icon, Plate, Segmented, Status } from "../components/ui.jsx";
 import { fmtDate, fmtDateTime, fmtEur, fmtKm, fmtNum, safeUrl } from "../format.js";
 
-const KIND = { fuel: ["fuel", "Tankung"], service: ["wrench", "Werkstatt"], expense: ["euro", "Kosten"], vehicle: ["car", "Fahrzeugdaten"] };
+const KIND = { fuel: ["fuel", "Tankung"], service: ["wrench", "Werkstatt"], expense: ["euro", "Kosten"], vehicle: ["car", "Fahrzeugdaten"], diagnosis: ["alert", "Diagnose"] };
 const SOURCE = { paperless: "aus Paperless", obd: "vom OBD-Adapter", ha: "aus Home Assistant", scan: "aus dem Scan" };
 const FIELD_LABEL = { plate: "Kennzeichen", vin: "FIN", first_registration: "Erstzulassung", year: "Baujahr", make: "Marke", fuel: "Antrieb", power_kw: "Leistung (kW)", body: "Bauform" };
 
@@ -95,6 +95,8 @@ export default function Inbox() {
                   <div className="actions" style={{ marginTop: "auto" }}>
                     {s.kind === "vehicle" ? (
                       <VehicleAccept s={s} vehicles={vehicles} onAccept={accept} />
+                    ) : s.kind === "diagnosis" ? (
+                      <VehicleAccept s={s} vehicles={vehicles} onAccept={accept} label="Codes übernehmen" />
                     ) : gap ? (
                       <button className="btn primary" onClick={() => review(s)}>{gap} ergänzen</button>
                     ) : (
@@ -139,6 +141,10 @@ function Details({ s }) {
   } else if (s.kind === "expense") {
     rows.push(["Datum", fmtDate(d.date)], ["Betrag", d.amount != null ? fmtEur(d.amount) : "–"]);
     if (d.recurring_months) rows.push(["Wiederholung", d.recurring_months === 12 ? "jährlich, wird angelegt" : `alle ${d.recurring_months} Monate`]);
+  } else if (s.kind === "diagnosis") {
+    rows.push(["Datum", fmtDate(d.date)], ["Kilometerstand", d.odometer != null ? `${fmtKm(d.odometer)} km` : "–"]);
+    (d.codes || []).slice(0, 6).forEach((c) => rows.push([c.code, c.description || c.module || ""]));
+    if ((d.codes || []).length > 6) rows.push(["…", `${d.codes.length - 6} weitere`]);
   } else if (s.kind === "vehicle") {
     Object.entries(d).forEach(([k, v]) => FIELD_LABEL[k] && rows.push([FIELD_LABEL[k], k === "first_registration" ? fmtDate(v) : String(v)]));
   }
@@ -149,7 +155,7 @@ function Details({ s }) {
   );
 }
 
-function VehicleAccept({ s, vehicles, onAccept }) {
+function VehicleAccept({ s, vehicles, onAccept, label = "Leere Felder füllen" }) {
   const active = vehicles.filter((v) => !v.sold);
   const [vid, setVid] = useState(s.vehicle_id ?? active[0]?.id);
   return (
@@ -159,7 +165,7 @@ function VehicleAccept({ s, vehicles, onAccept }) {
           {active.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
         </select>
       )}
-      <button className="btn primary" disabled={!vid} onClick={() => onAccept(s, vid)}>Leere Felder füllen</button>
+      <button className="btn primary" disabled={!vid} onClick={() => onAccept(s, vid)}>{label}</button>
     </>
   );
 }

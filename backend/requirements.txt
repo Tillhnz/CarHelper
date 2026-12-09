@@ -10,3 +10,6 @@ bcrypt==4.3.0
 httpx==0.29.0
 tzdata
 python-multipart==0.0.34
+pypdf==7.3.1
+pypdfium2==5.15.2
+pillow==13.0.0

@@ -19,6 +19,12 @@ Warum es so aussieht, wie es aussieht, steht in [docs/DESIGN.md](docs/DESIGN.md)
 - **Wartungsplan, der zum Auto passt:** Beim Anlegen entsteht ein Plan nach Antrieb, Getriebe und Bauform –
   Diesel bekommt Kraftstofffilter, Automatik das Getriebeöl, ein Camper Gasprüfung, Dichtigkeitsprüfung,
   Frischwasser und Aufbaubatterie. Jeder Punkt hat ein Intervall nach km und/oder Monaten.
+- **Modelldatenbank:** Für über 30 Baureihen (VW T4, T5, T6, T6.1 und California, Sharan 7M und 7N, Golf,
+  Passat, Touran, Tiguan, Caddy, Skoda, Seat, Ford Transit Custom und Nugget, Mercedes Vito/V-Klasse, Marco Polo
+  und Sprinter, Fiat Ducato und Wohnmobile darauf, Citroën Jumper, Peugeot Boxer, Renault Trafic, Opel Vivaro)
+  schlägt CarHelper Zahnriemen, Ölwechsel, Inspektion, DSG-Öl und Haldex passend zu Motor, Getriebe und
+  Serviceart vor. Das Modell wird aus Marke, Modell und Motorkennbuchstabe erkannt. Bei bestehenden Fahrzeugen
+  zeigt „Intervalle fürs Modell“ die Unterschiede, und du übernimmst nur, was du willst.
 - **Kilometer werden zu Daten:** Aus der eigenen Fahrleistung rechnet CarHelper jedes km-Ziel in ein
   voraussichtliches Datum um („~ Mitte Februar“). Bald fällig heißt: voraussichtlich innerhalb von 30 Tagen
   (Fristen: 6 Wochen).
@@ -28,7 +34,9 @@ Warum es so aussieht, wie es aussieht, steht in [docs/DESIGN.md](docs/DESIGN.md)
   statt den Schnitt zu verfälschen.
 - **Kosten** nach Art, je Monat und je Kilometer; Tanken und Werkstatt zählen automatisch mit.
 - **Reifensätze** mit Montagezeiten (Kilometer je Satz), Profiltiefe, DOT-Alter und Saisonhinweis.
-- **Fehlercodes** aus Carly oder der Werkstatt, allgemeine OBD-Codes werden gedeutet.
+- **Fehlercodes** aus Carly oder der Werkstatt, allgemeine OBD-Codes werden gedeutet. Einen **Carly-Bericht**
+  (PDF, Bildschirmfoto oder Text) lädst du unter Fehlercodes hoch: CarHelper liest Codes, Steuergerät, Status,
+  Kilometerstand und Datum, du hakst ab, was übernommen wird. Im Paperless-Tag landet er automatisch im Eingang.
 - **Fahrzeugakte:** druckfertige Geschichte mit Wartung, Reifen, Fehlercodes und Kosten – fürs Verkaufen.
 - **Logbuch** über alle Fahrzeuge, **Auswertung** mit Kosten je Monat, Verbrauch und Fahrleistung.
 - **Erinnerungen** per ntfy, einmal am Tag, jeder Punkt nur einmal je Stufe.
@@ -45,7 +53,7 @@ und meldet sie per ntfy (abschaltbar unter Einstellungen → Verbindungen), alle
 
 | Quelle | Was automatisch kommt | Einrichten |
 |---|---|---|
-| **Paperless-ngx** | Tankquittungen → Tankung (Liter, Betrag, Datum, Tankstelle). Werkstattrechnungen → Wartung mit erkannten Planpunkten (Öl, Filter, Bremsflüssigkeit …) und km-Stand. HU-Bericht → nächste HU. Versicherung und Kfz-Steuer → Kosten plus jährliche Wiederholung. Fahrzeugschein → Stammdaten. | Einstellungen → Verbindungen: Adresse, API-Token, Tag (Standard „Auto“). Optional ein Paperless-Arbeitsablauf „Dokument hinzugefügt“ → Webhook an die angezeigte Adresse, sonst wird alle 10 Minuten abgeholt. |
+| **Paperless-ngx** | Diagnose-Berichte (Carly) → Fehlercodes und km-Stand. Tankquittungen → Tankung (Liter, Betrag, Datum, Tankstelle). Werkstattrechnungen → Wartung mit erkannten Planpunkten (Öl, Filter, Bremsflüssigkeit …) und km-Stand. HU-Bericht → nächste HU. Versicherung und Kfz-Steuer → Kosten plus jährliche Wiederholung. Fahrzeugschein → Stammdaten. | Einstellungen → Verbindungen: Adresse, API-Token, Tag (Standard „Auto“). Optional ein Paperless-Arbeitsablauf „Dokument hinzugefügt“ → Webhook an die angezeigte Adresse, sonst wird alle 10 Minuten abgeholt. |
 | **OBD-Adapter** | Kilometerstand, Fahrten, Batterie. Springt der Tankfüllstand um mindestens 15 Prozentpunkte, entsteht eine Tankung mit geschätzter Menge (Tankinhalt × Anstieg). | Fahrzeug → OBD → Schlüssel erzeugen. Tankinhalt in den Fahrzeugdaten eintragen. |
 | **Home Assistant** | Dieselben Werte aus beliebigen HA-Entitäten: WiCAN-Sensoren, FordPass/FordConnect (Nugget), „Android Auto verbunden“ und Standort aus der HA-App für Fahrten. | Einstellungen → Verbindungen: Adresse und langlebiges Token. Dann Fahrzeug → OBD → Entitäten zuordnen. Abfrage jede Minute. |
 | **Tankerkönig** | Tankstelle und Literpreis am Standort, wenn eine Tankung erkannt wird. | Kostenloser API-Schlüssel von tankerkoenig.de unter Einstellungen → Verbindungen. |
@@ -116,8 +124,23 @@ Ein Fahrtenbuch fürs Finanzamt ist das noch nicht: Dafür muss es zeitnah, voll
 | Gasprüfung (G 607) | 24 Monate | Camper |
 | Dichtigkeitsprüfung Wohnaufbau, Frischwasser, Aufbaubatterie | jährlich | Camper |
 
-Das sind Richtwerte für ältere und mittelalte Pkw. Maßgeblich ist der Serviceplan des Herstellers (LongLife,
-Motorkennbuchstabe). Jeder Wert lässt sich am Planpunkt ändern. Die HU-Plakettenfarben folgen dem
+Das sind Richtwerte für ältere und mittelalte Pkw. Mit einem Modell aus der Datenbank werden sie genauer, zum
+Beispiel:
+
+| Modell und Motor | Zahnriemen | Service |
+|---|---|---|
+| VW T4 2.5 TDI | 120.000 km, Einspritzpumpen-Riemen mit | 15.000 km/1 Jahr, LongLife 30.000 km/2 Jahre |
+| VW T5 2.5 TDI (AXD, AXE, BNZ, BPC) | keiner (Zahnräder) | wie T4; 2.0 TDI mit LongLife bis 40.000 km |
+| VW T5, T6 2.0 TDI | 210.000 km | DSG DQ500: Öl alle 60.000 km |
+| VW Sharan 7N 2.0 TDI | 210.000 km | DSG DQ250: Öl alle 60.000 km |
+| Ford Transit Custom / Nugget 2.0 EcoBlue | 6 Jahre oder 160.000 km (im Öl laufend, 2024 von Ford verkürzt) | 2 Jahre oder 40.000 km, Baujahre 08/2018–06/2021 dazu jährlich |
+| Ford Transit Custom 2.2 TDCi | keiner (Kette) | jährlich oder 25.000 km |
+| Fiat Ducato 2.3 Multijet | 5 Jahre oder 120.000 km | laut Serviceheft |
+| Mercedes Vito/V-Klasse W447 | keiner (Kette) | ASSYST, höchstens 2 Jahre oder 40.000 km |
+
+Wo die Quellen sich widersprechen oder nichts Belastbares vorliegt, steht kein Wert, sondern der Hinweis, im
+Serviceheft nachzusehen. Maßgeblich bleibt der Serviceplan des Herstellers. Jeder Wert lässt sich am Planpunkt
+ändern. Die HU-Plakettenfarben folgen dem
 Sechs-Jahres-Zyklus (2025 orange, 2026 blau, 2027 gelb, 2028 braun, 2029 rosa, 2030 grün).
 
 ## Installation

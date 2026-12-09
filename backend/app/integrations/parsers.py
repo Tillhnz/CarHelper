@@ -287,7 +287,20 @@ def parse_registration(text: str, today: date | None = None) -> dict:
     return {"kind": "vehicle", "data": data, "notes": notes}
 
 
+def parse_diagnosis(text: str, today: date | None = None) -> dict:
+    from . import carly  # carly nutzt Hilfen aus diesem Modul
+    res = carly.parse_report(text, today)
+    notes = []
+    if res["odometer"] is None:
+        notes.append("Kilometerstand fehlt")
+    data = {"date": res["date"], "odometer": res["odometer"], "codes": res["codes"], "vin": res["vin"]}
+    return {"kind": "diagnosis", "data": data, "notes": notes}
+
+
 def parse_document(text: str, today: date | None = None) -> dict:
+    from . import carly
+    if carly.looks_like_report(text):
+        return parse_diagnosis(text, today)
     kind = classify(text)
     if kind == "fuel":
         return parse_fuel(text, today)

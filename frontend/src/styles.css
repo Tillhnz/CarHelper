@@ -461,3 +461,35 @@ ol.steps strong { color: var(--ink); }
   .akte h2 { break-after: avoid; }
   tr { break-inside: avoid; }
 }
+
+/* ---------- Modelldatenbank ---------- */
+.model-hits { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 4px; }
+.model-hit { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.7rem 0.9rem;
+  border: 0; border-radius: var(--r-sm); background: var(--tile-2); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.model-hit:hover { background: var(--sig-wash); }
+.model-hit:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.model-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.8rem; }
+.model-name { font-size: 1.15rem; }
+.engine-info { padding: 0.7rem 0.9rem; border-radius: var(--r-sm); background: var(--tile-2); }
+.timing { font-weight: 600; }
+.timing.belt { color: var(--ink); }
+.timing.chain, .timing.gear { color: var(--ok); }
+.timing.unknown { color: var(--soon); }
+.plan-preview { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.plan-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.plan-lines li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
+.plan-lines li span:last-child { color: var(--mute); text-align: right; }
+
+.diff-list { list-style: none; margin: 0.6rem 0; padding: 0; display: grid; gap: 4px; }
+.diff-row { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; padding: 0.7rem 0.8rem;
+  border-radius: var(--r-sm); background: var(--tile-2); cursor: pointer; }
+.diff-row input { margin-top: 0.2rem; width: 1.1rem; height: 1.1rem; accent-color: var(--sig); }
+.diff-main { display: grid; gap: 2px; min-width: 0; }
+.diff-title { font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.diff-hint { display: block; }
+.tag { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--tile); color: var(--mute); }
+.tag.add { background: var(--ok-wash); color: var(--ok); }
+.tag.update { background: var(--soon-wash); color: var(--soon); }
+.tag.deactivate { background: var(--tile); color: var(--mute); }
+.tag.same { background: var(--tile); color: var(--mute); }
+.notice { padding: 0.6rem 0.8rem; border-radius: var(--r-sm); background: var(--soon-wash); color: var(--ink); margin: 0 0 0.6rem; }

@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from .. import catalog
+from .. import catalog, modeldb
 from .. import services as svc
 from ..database import get_db
 from ..models import OdometerReading, ServiceItem, User, Vehicle
@@ -68,14 +68,28 @@ def _add_plan(db: Session, v: Vehicle) -> list[ServiceItem]:
 
 @router.post("/vehicles", status_code=201)
 def create_vehicle(data: VehicleCreate, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    fields = data.model_dump(exclude={"current_km", "default_plan", "hu_due"})
+    fields = data.model_dump(exclude={"current_km", "default_plan", "hu_due", "profile"})
     v = Vehicle(user_id=user.id, position=len(user.vehicles), **fields)
     db.add(v)
     db.flush()
     if data.current_km is not None:
         db.add(OdometerReading(vehicle_id=v.id, date=svc.today(), km=data.current_km, source="manual",
                                note="Beim Anlegen"))
-    if data.default_plan:
+    sug = None
+    if data.profile and data.profile.get("model"):
+        try:
+            sug = modeldb.suggest_plan(data.profile, data.year or (data.first_registration.year if data.first_registration else None))
+        except ValueError:
+            sug = None
+    if sug:
+        v.profile = {k: data.profile.get(k) for k in ("model", "engine", "gearbox", "regime", "awd")}
+    if data.default_plan and sug:
+        for it in sug["items"]:
+            v.items.append(ServiceItem(key=it["key"], title=it["title"], kind=it.get("kind", "service"),
+                                       interval_km=it.get("interval_km"), interval_months=it.get("interval_months"),
+                                       hint=it.get("hint"), position=it["position"]))
+        db.flush()
+    elif data.default_plan:
         _add_plan(db, v)
         db.flush()
     if data.hu_due:

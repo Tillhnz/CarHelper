@@ -9,6 +9,8 @@ import { dueText, fmtDate, fmtDateShort, fmtDateTime, fmtEur, fmtKm, fmtNum, int
 import { VehicleFields, vehicleBody, vehicleState } from "./Vehicles.jsx";
 import ScanButton, { applyScan } from "../components/Scan.jsx";
 import { HaMapping, RecurringSection } from "./VehicleExtras.jsx";
+import { ModelPlanSheet } from "../components/ModelPicker.jsx";
+import DiagnosisImport from "../components/DiagnosisImport.jsx";
 
 const TABS = [
   ["", "Wartung"], ["tanken", "Tanken"], ["kosten", "Kosten"], ["reifen", "Reifen"], ["fehler", "Fehlercodes"], ["obd", "OBD"], ["daten", "Daten"],
@@ -57,6 +59,7 @@ function PlanTab({ v }) {
   const [params, setParams] = useSearchParams();
   const { data, error } = useLoad(() => Promise.all([api.get(`/vehicles/${v.id}/plan`), api.get(`/vehicles/${v.id}/services`)]), [v.id]);
   const [editing, setEditing] = useState(null);
+  const [modelSheet, setModelSheet] = useState(false);
   useEffect(() => {
     const want = Number(params.get("item"));
     if (want && data) setEditing(data[0].items.find((i) => i.id === want) ?? null);
@@ -75,11 +78,15 @@ function PlanTab({ v }) {
       <div className="section-head">
         <h2>Wartungsplan</h2>
         <div className="actions" style={{ marginTop: 0 }}>
+          <button className="btn small" onClick={() => setModelSheet(true)}><Icon name="book" size={16} /> Intervalle fürs Modell</button>
           <button className="btn small" onClick={() => setEditing({})}>Punkt hinzufügen</button>
           <button className="btn small ghost" onClick={addDefaults}>Standardpunkte ergänzen</button>
         </div>
       </div>
-      <p className="muted small" style={{ margin: "0 0.2rem 0.8rem" }}>Intervalle sind Richtwerte. Maßgeblich ist der Serviceplan des Herstellers; jeder Wert lässt sich ändern.</p>
+      <p className="muted small" style={{ margin: "0 0.2rem 0.8rem" }}>
+        {v.profile?.model ? "Intervalle aus der Modelldatenbank. " : "Intervalle sind allgemeine Richtwerte. Mit „Intervalle fürs Modell“ passen sie zu Motor und Getriebe. "}
+        Maßgeblich ist der Serviceplan des Herstellers; jeder Wert lässt sich ändern.
+      </p>
       {plan.items.length === 0 ? <div className="empty"><h3>Der Plan ist leer</h3><p>Übernimm die Standardpunkte oder leg eigene an.</p></div> : (
         <ul className="due-list">
           {plan.items.filter((it) => it.status !== "unknown" && it.status !== "nointerval").map((it) => {
@@ -149,6 +156,7 @@ function PlanTab({ v }) {
         )}
       </div>
       {editing && <ItemEditor v={v} item={editing} onClose={closeEditor} />}
+      {modelSheet && <ModelPlanSheet v={v} onClose={() => setModelSheet(false)} />}
     </>
   );
 }
@@ -441,8 +449,13 @@ function DtcTab({ v }) {
   if (!data) return <Loading error={error} />;
   return (
     <>
-      <div className="section-head"><h2>Fehlercodes</h2><button className="btn small" onClick={() => capture("dtc", { vehicleId: v.id })}>Code erfassen</button></div>
-      <p className="muted small">Trag hier ein, was Carly oder die Werkstatt ausliest. Allgemeine OBD-Codes (P0…, P2…, U0…) werden gedeutet; Herstellercodes bleiben, wie sie sind.</p>
+      <div className="section-head"><h2>Fehlercodes</h2>
+        <div className="actions" style={{ marginTop: 0 }}>
+          <DiagnosisImport v={v} />
+          <button className="btn small ghost" onClick={() => capture("dtc", { vehicleId: v.id })}>Code erfassen</button>
+        </div>
+      </div>
+      <p className="muted small">Lad den Bericht aus Carly hoch (in der App teilen oder als PDF speichern, Bildschirmfotos gehen auch). CarHelper liest Codes, Steuergerät, Kilometerstand und Datum. Allgemeine OBD-Codes (P0…, P2…, U0…) werden gedeutet, Herstellercodes bleiben, wie sie sind.</p>
       {data.length === 0 ? <p className="muted">Keine Fehlercodes erfasst.</p> : (
         <ul className="rows">
           {data.map((d) => (
@@ -452,7 +465,7 @@ function DtcTab({ v }) {
                 <span className="main-col">
                   <span className="title num">{d.code}</span> <span>{d.description}</span>
                   <span className="sub" style={{ display: "block" }}>
-                    {[fmtDate(d.date), d.module, d.info?.area, d.source === "carly" ? "Carly" : d.source === "obd" ? "OBD" : null].filter(Boolean).join(" · ")}
+                    {[fmtDate(d.date), d.module, d.info?.area, { carly: "Carly", obd: "OBD", paperless: "Paperless" }[d.source] ?? null].filter(Boolean).join(" · ")}
                   </span>
                   {d.note && <span className="sub" style={{ display: "block" }}>{d.note}</span>}
                 </span>

@@ -175,7 +175,24 @@ sagt ehrlich, was fehlt oder geschätzt ist.
 Home Assistant ist bewusst die Sammelstelle für Fahrzeugdaten: Was HA schon kennt (WiCAN, FordPass, die
 Handy-App), muss CarHelper nicht selbst anbinden.
 
-## 8. Bewusst noch nicht drin
+## 8. Modelldatenbank und Diagnose-Berichte
+
+Die Modelldatenbank (`backend/app/modeldb.py`) trennt vier Dinge, weil sie sich unabhängig ändern:
+**Motorfamilien** (Steuertrieb und Riemen-Intervall, erkannt am Motorkennbuchstaben), **Getriebe** (DSG nass/
+trocken, Wandler), **Servicearten** (fest, LongLife, ASSYST, Ford nach Baujahr) und **Baureihen**, die darauf
+verweisen. Camper-Ausbauten (California, Nugget, Marco Polo, Ducato-Wohnmobile) erben von ihrer Basis und
+setzen nur die Bauform. Ein Vorschlag ändert nie still einen bestehenden Plan: Der Vergleich zeigt jede
+Abweichung, übernommen wird nur, was angehakt ist, und Erledigt-Einträge, Startpunkte und feste Termine bleiben.
+Steuerkette oder Zahnräder blenden den Zahnriemen aus, statt ihn zu löschen.
+
+Grundsatz für die Daten: lieber eine Lücke als eine erfundene Zahl. Ein zu langes Zahnriemen-Intervall kostet
+den Motor, deshalb steht bei unsicheren Motoren kein Wert, sondern ein Hinweis.
+
+Diagnose-Berichte (`integrations/carly.py`) werden nicht nach festem Layout gelesen, weil sich Carlys Export mit
+jeder Version ändert. Der Parser sucht OBD-, VAG- und Hex-Codes, merkt sich die letzte Steuergeräte-Überschrift,
+liest Status, Kilometerstand (auch Meilen), Datum und FIN. PDFs ohne Textebene gehen durch die Texterkennung.
+
+## 9. Bewusst noch nicht drin
 
 Gruppen, Einladungen, Mehrsprachigkeit, Belege direkt in CarHelper speichern (sie bleiben in Paperless und
 werden verlinkt).

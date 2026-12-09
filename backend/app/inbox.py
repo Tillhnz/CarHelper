@@ -59,6 +59,8 @@ def _complete(s: Suggestion, certain: bool) -> bool:
         return bool(d.get("date") and d.get("item_keys") and d.get("cost") is not None)
     if s.kind == "expense":
         return bool(d.get("date") and d.get("amount") and d.get("category") not in (None, "sonstiges"))
+    if s.kind == "diagnosis":
+        return bool(d.get("codes"))
     return False  # Fahrzeugdaten nie ungefragt überschreiben
 
 
@@ -72,6 +74,9 @@ def _title(kind: str, d: dict) -> str:
         return " · ".join(p for p in [d.get("title") or "Werkstatt", f"{n(d.get('cost'))} €" if d.get("cost") else None] if p)
     if kind == "expense":
         return " · ".join(p for p in [catalog.EXPENSE_CATEGORIES.get(d.get("category"), "Kosten"), f"{n(d.get('amount'))} €" if d.get("amount") else None] if p)
+    if kind == "diagnosis":
+        n_codes = len(d.get("codes") or [])
+        return f"Diagnose · {n_codes} Fehlercode" + ("" if n_codes == 1 else "s")
     return "Fahrzeugdaten"
 
 
@@ -211,6 +216,13 @@ def accept(db: Session, user: User, s: Suggestion, data: dict | None = None, veh
         entry_id = ev.id
     elif s.kind == "expense":
         entry_id = _accept_expense(db, v, s, d, day)
+    elif s.kind == "diagnosis":
+        from . import diagnosis
+        odo = d.get("odometer")
+        diagnosis.import_codes(db, v, list(d.get("codes") or []), day, int(odo) if odo else None,
+                               source=s.source if s.source in ("paperless", "scan") else "carly",
+                               label="Carly" if "carly" in (s.title or "").lower() else "Diagnose")
+        entry_type, entry_id = "dtc", v.id
     elif s.kind == "vehicle":
         changed = 0
         for k in ("plate", "vin", "first_registration", "year", "make", "model", "fuel", "power_kw", "body"):

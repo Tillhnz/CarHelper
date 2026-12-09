@@ -95,6 +95,7 @@ class VehicleCreate(VehicleIn):
     current_km: int | None = Field(None, ge=0, le=5_000_000)
     default_plan: bool = True
     hu_due: date | None = None  # Fälligkeit laut Plakette
+    profile: dict | None = None  # Modelldatenbank: {model, engine, gearbox, regime, awd}
 
 
 class ItemIn(BaseModel):

@@ -1,10 +1,11 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { Loading, toast, useData, useLoad } from "../components/feedback.jsx";
 import { Field, Plate, Segmented, Status, UnitInput, VehicleArt, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
 import { dueText, fmtKm } from "../format.js";
 import ScanButton, { applyScan } from "../components/Scan.jsx";
+import { ModelPicker, PlanList, usePlanSuggestion } from "../components/ModelPicker.jsx";
 
 export const BODIES = { kleinwagen: "Kleinwagen", limousine: "Limousine", kombi: "Kombi", suv: "SUV", van: "Van", transporter: "Transporter", camper: "Camper", sonstiges: "Sonstiges" };
 export const FUELS = { benzin: "Benzin", diesel: "Diesel", hybrid: "Hybrid", elektro: "Elektro", lpg: "Autogas", cng: "Erdgas" };
@@ -126,13 +127,41 @@ export function NewVehicle() {
   const { bump } = useData();
   const [f, set, setF] = useForm({ ...vehicleState(), current_km: "", hu_due: "", default_plan: true });
   const [busy, setBusy] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [recognized, setRecognized] = useState(false);
+  const touched = useRef(false);
+  const year = numOrNull(f.year) || (f.first_registration ? Number(f.first_registration.slice(0, 4)) : null);
+  const plan = usePlanSuggestion(profile?.model ? profile : null, year);
+
+  // Modell aus Marke, Modell und Motorkennbuchstaben erkennen, solange niemand selbst gewählt hat
+  useEffect(() => {
+    if (touched.current || !(f.make || f.model)) return;
+    const t = setTimeout(() => {
+      api.post("/models/guess", { make: f.make, model: f.model, variant: f.variant, year, engine_code: f.engine_code,
+        fuel: f.fuel, transmission: f.transmission, body: f.body })
+        .then((r) => { if (!touched.current) { setProfile(r.profile); setRecognized(!!r.profile); } }).catch(() => {});
+    }, 500);
+    return () => clearTimeout(t);
+  }, [f.make, f.model, f.variant, f.engine_code, year]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Der gewählte Motor und das Getriebe bestimmen Antrieb und Getriebeart
+  useEffect(() => {
+    if (!plan) return;
+    setF((old) => ({
+      ...old,
+      fuel: profile?.engine ? plan.fuel : old.fuel,
+      transmission: plan.transmission,
+      body: plan.body === "camper" || old.body === "kombi" ? plan.body : old.body,
+    }));
+  }, [plan]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
       // Die HU ist bis zum Ende des Monats auf der Plakette gültig
       const hu = f.hu_due ? (() => { const [y, m] = f.hu_due.split("-").map(Number); return `${f.hu_due}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`; })() : null;
-      const v = await api.post("/vehicles", { ...vehicleBody(f), current_km: numOrNull(f.current_km), hu_due: hu, default_plan: f.default_plan });
+      const v = await api.post("/vehicles", { ...vehicleBody(f), current_km: numOrNull(f.current_km), hu_due: hu, default_plan: f.default_plan,
+        profile: profile?.model ? profile : null });
       toast(`${v.name} angelegt`, { detail: f.default_plan ? "Der Wartungsplan steht. Trag ein, was zuletzt gemacht wurde." : null });
       bump();
       navigate(`/vehicles/${v.id}`);
@@ -154,13 +183,24 @@ export function NewVehicle() {
       </div>
       <div className="panel"><VehicleFields f={f} set={set} /></div>
       <div className="panel">
+        <h2 style={{ marginBottom: "0.3rem" }}>Modell und Intervalle</h2>
+        <p className="muted small" style={{ marginTop: 0 }}>
+          {recognized && profile?.model ? "Aus deinen Angaben erkannt. Prüf Motor und Getriebe, dann stimmen Zahnriemen, Öl und Inspektion."
+            : "Wähl dein Modell, dann schlägt CarHelper Zahnriemen-, Öl- und Inspektionsintervalle passend zum Motor vor. Ohne Modell gibt es den allgemeinen Plan."}
+        </p>
+        <ModelPicker value={profile ?? { model: null }} year={year}
+          hints={{ engine_code: f.engine_code, fuel: f.fuel, transmission: f.transmission }}
+          onChange={(p) => { touched.current = true; setRecognized(false); setProfile(p); }} />
+        {profile?.model && <PlanList plan={plan} />}
+      </div>
+      <div className="panel">
       <h2 style={{ marginBottom: "0.8rem" }}>Ausgangslage</h2>
       <div className="grid-2">
         <Field label="Kilometerstand heute"><UnitInput unit="km" inputMode="numeric" value={f.current_km} onChange={set("current_km")} /></Field>
         <Field label="HU fällig" hint="Monat und Jahr von der Plakette"><input type="month" value={f.hu_due} onChange={set("hu_due")} /></Field>
         <label className="check span-all">
           <input type="checkbox" checked={f.default_plan} onChange={set("default_plan")} />
-          Standard-Wartungsplan anlegen (passend zu {FUELS[f.fuel]}, {f.transmission === "automatik" ? "Automatik" : "Schaltgetriebe"}{f.body === "camper" ? " und Wohnaufbau" : ""})
+          {profile?.model ? "Wartungsplan aus der Modelldatenbank anlegen" : <>Standard-Wartungsplan anlegen (passend zu {FUELS[f.fuel]}, {f.transmission === "automatik" ? "Automatik" : "Schaltgetriebe"}{f.body === "camper" ? " und Wohnaufbau" : ""})</>}
         </label>
       </div>
       </div>
