@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
 import { LineChart } from "../components/charts.jsx";
@@ -11,9 +11,10 @@ import ScanButton, { applyScan } from "../components/Scan.jsx";
 import { HaMapping, RecurringSection } from "./VehicleExtras.jsx";
 import { ModelPlanSheet } from "../components/ModelPicker.jsx";
 import DiagnosisImport from "../components/DiagnosisImport.jsx";
+const TripsTab = lazy(() => import("./Trips.jsx")); // Karte (Leaflet) nur laden, wenn gebraucht
 
 const TABS = [
-  ["", "Wartung"], ["tanken", "Tanken"], ["kosten", "Kosten"], ["reifen", "Reifen"], ["fehler", "Fehlercodes"], ["obd", "OBD"], ["daten", "Daten"],
+  ["", "Wartung"], ["tanken", "Tanken"], ["kosten", "Kosten"], ["fahrten", "Fahrten"], ["reifen", "Reifen"], ["fehler", "Fehlercodes"], ["obd", "OBD"], ["daten", "Daten"],
 ];
 
 export default function VehicleDetail() {
@@ -25,7 +26,7 @@ export default function VehicleDetail() {
   return (
     <>
       <div className="tile dark" style={{ marginBottom: "var(--gap)", minHeight: 170, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
-        <VehicleArt body={v.body} className="vh-art" />
+        <VehicleArt body={v.body} icon={v.icon} className="vh-art" />
         <div style={{ position: "relative" }}>
           <div style={{ display: "flex", gap: "0.7rem", alignItems: "center", flexWrap: "wrap" }}><h1>{v.name}</h1><Plate plate={v.plate} /></div>
           <div className="sub" style={{ marginTop: 6 }}>{[[v.make, v.model, v.variant].filter(Boolean).join(" "), v.sold ? "verkauft" : null].filter(Boolean).join(" · ")}</div>
@@ -44,6 +45,7 @@ export default function VehicleDetail() {
       {tab === "" && <PlanTab v={v} />}
       {tab === "tanken" && <FuelTab v={v} />}
       {tab === "kosten" && <CostTab v={v} />}
+      {tab === "fahrten" && <Suspense fallback={<Loading />}><TripsTab v={v} /></Suspense>}
       {tab === "reifen" && <TireTab v={v} />}
       {tab === "fehler" && <DtcTab v={v} />}
       {tab === "obd" && <ObdTab v={v} onChange={reload} />}

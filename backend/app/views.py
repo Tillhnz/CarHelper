@@ -50,7 +50,7 @@ def utc(dt: datetime | None) -> str | None:
 def vehicle_brief(v: Vehicle) -> dict:
     odo, odo_date = svc.current_odometer(v)
     return {
-        "id": v.id, "name": v.name, "make": v.make, "model": v.model, "variant": v.variant, "body": v.body,
+        "id": v.id, "name": v.name, "make": v.make, "model": v.model, "variant": v.variant, "body": v.body, "icon": v.icon,
         "body_label": catalog.BODIES.get(v.body, v.body), "fuel": v.fuel, "fuel_label": catalog.FUELS.get(v.fuel, v.fuel),
         "transmission": v.transmission, "year": v.year, "plate": v.plate, "sold": v.sold_date is not None,
         "odometer": odo, "odometer_date": iso(odo_date),

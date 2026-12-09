@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from . import jobs, notify, updatewatch
 from .config import settings
 from .database import Base, engine, ensure_columns
-from .routers import admin, auth, automation, diagnosis, entries, models_db, obd as obd_router, stats, tires, vehicles
+from .routers import admin, auth, automation, diagnosis, entries, logbook as logbook_router, models_db, obd as obd_router, stats, tires, vehicles
 
 log = logging.getLogger("carhelper")
 
@@ -43,7 +43,7 @@ async def guard(request, call_next):
     return response
 
 
-for r in (auth, vehicles, entries, tires, obd_router, stats, automation, admin, models_db, diagnosis):
+for r in (auth, vehicles, entries, tires, obd_router, stats, automation, admin, models_db, diagnosis, logbook_router):
     app.include_router(r.router)
 
 

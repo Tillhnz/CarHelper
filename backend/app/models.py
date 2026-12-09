@@ -45,9 +45,24 @@ class User(Base):
     ha_url: Mapped[str | None] = mapped_column(String(300))
     ha_token: Mapped[str | None] = mapped_column(String(400))
     tk_key: Mapped[str | None] = mapped_column(String(64))
+    geocode: Mapped[bool | None] = mapped_column(Boolean, default=False)  # Adressen über OpenStreetMap ermitteln
 
     vehicles: Mapped[list["Vehicle"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     suggestions: Mapped[list["Suggestion"]] = relationship(cascade="all, delete-orphan")
+    places: Mapped[list["Place"]] = relationship(cascade="all, delete-orphan")
+
+
+class Place(Base):
+    """Eigener Ort fürs Fahrtenbuch (Zuhause, Büro …). Fahrten, die dort beginnen oder enden, tragen den Namen."""
+    __tablename__ = "places"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    address: Mapped[str | None] = mapped_column(String(200))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    radius_m: Mapped[int] = mapped_column(Integer, default=150)
+    purpose: Mapped[str | None] = mapped_column(String(12))  # Fahrten dorthin bekommen diesen Zweck vorgeschlagen
 
 
 class Vehicle(Base):
@@ -61,6 +76,7 @@ class Vehicle(Base):
     body: Mapped[str] = mapped_column(String(20), default="kombi")
     fuel: Mapped[str] = mapped_column(String(20), default="benzin")
     transmission: Mapped[str] = mapped_column(String(20), default="manuell")
+    icon: Mapped[str | None] = mapped_column(String(20))
     year: Mapped[int | None] = mapped_column(Integer)
     first_registration: Mapped[date | None] = mapped_column(Date)
     plate: Mapped[str | None] = mapped_column(String(20))
@@ -270,9 +286,33 @@ class Trip(Base):
     max_speed: Mapped[float | None] = mapped_column(Float)
     samples: Mapped[int] = mapped_column(Integer, default=0)
     purpose: Mapped[str | None] = mapped_column(String(12))  # privat | beruflich | arbeitsweg
-    note: Mapped[str | None] = mapped_column(String(300))
+    note: Mapped[str | None] = mapped_column(String(300))  # Reisezweck
     source: Mapped[str] = mapped_column(String(10), default="obd")
+    # Fahrtenbuch
+    start_lat: Mapped[float | None] = mapped_column(Float)
+    start_lon: Mapped[float | None] = mapped_column(Float)
+    end_lat: Mapped[float | None] = mapped_column(Float)
+    end_lon: Mapped[float | None] = mapped_column(Float)
+    start_place: Mapped[str | None] = mapped_column(String(200))
+    end_place: Mapped[str | None] = mapped_column(String(200))
+    partner: Mapped[str | None] = mapped_column(String(200))  # besuchte Firma oder Person
+    driver: Mapped[str | None] = mapped_column(String(80))
+    track: Mapped[list | None] = mapped_column(JSON)  # [[lat, lon], …] ausgedünnt, für Karte und Heatmap
+    geocoded: Mapped[bool | None] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=_now)
     vehicle: Mapped[Vehicle] = relationship(back_populates="trips")
+    changes: Mapped[list["TripChange"]] = relationship(cascade="all, delete-orphan", order_by="TripChange.ts")
+
+
+class TripChange(Base):
+    """Nachträgliche Änderung an einer Fahrt. Ein Fahrtenbuch muss Änderungen erkennbar machen."""
+    __tablename__ = "trip_changes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id"), index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    field: Mapped[str] = mapped_column(String(20))
+    old: Mapped[str | None] = mapped_column(String(300))
+    new: Mapped[str | None] = mapped_column(String(300))
 
 
 class RecurringCost(Base):

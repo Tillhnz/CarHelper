@@ -10,6 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .clock import utcnow
+from . import logbook
 from .models import ObdSample, OdometerReading, Trip, Vehicle
 
 TRIP_GAP = timedelta(minutes=5)
@@ -148,6 +149,7 @@ def _track_trip(db: Session, vehicle: Vehicle, ts: datetime, d: dict, prev_ts: d
     if trip is None or ts - trip.end_ts > TRIP_GAP or ts < trip.start_ts:
         trip = Trip(vehicle_id=vehicle.id, start_ts=ts, end_ts=ts, start_km=odo, end_km=odo,
                     distance_km=0.0, max_speed=speed, samples=1, source="obd")
+        logbook.record_point(trip, d.get("lat"), d.get("lon"))
         db.add(trip)
         db.flush()  # die Sitzung spült nicht selbst; der nächste Messpunkt muss die Fahrt finden
         return
@@ -172,6 +174,7 @@ def _track_trip(db: Session, vehicle: Vehicle, ts: datetime, d: dict, prev_ts: d
     trip.end_ts = ts
     trip.max_speed = max(trip.max_speed or 0.0, speed)
     trip.samples += 1
+    logbook.record_point(trip, d.get("lat"), d.get("lon"))
 
 
 def ingest(db: Session, vehicle: Vehicle, body, now: datetime | None = None, source: str = "obd") -> dict:

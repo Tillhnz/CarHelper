@@ -80,7 +80,7 @@ function CarTile({ data, onChoose }) {
           </div>
         )}
       </div>
-      <VehicleArt body={v.body} />
+      <VehicleArt body={v.body} icon={v.icon} />
       <div style={{ position: "relative" }}>
         <div className="label">Kilometerstand</div>
         {v.odometer != null ? (

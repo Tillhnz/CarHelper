@@ -33,6 +33,15 @@ Warum es so aussieht, wie es aussieht, steht in [docs/DESIGN.md](docs/DESIGN.md)
 - **Tanken** mit Verbrauch von voll zu voll. Eine vergessene Tankung markierst du, dann zählt der Abschnitt nicht,
   statt den Schnitt zu verfälschen.
 - **Kosten** nach Art, je Monat und je Kilometer; Tanken und Werkstatt zählen automatisch mit.
+- **Fahrten:** Karten-Heatmap, wo du unterwegs warst, und Kalender-Heatmap mit den Kilometern je Tag (ohne
+  Fahrtaufzeichnung aus den Kilometerständen geschätzt).
+- **Fahrtenbuch:** Fahrten aus OBD oder Home Assistant entstehen von selbst, mit Uhrzeiten, km-Ständen, Strecke und
+  Start und Ziel. Eigene Orte (Zuhause, Büro …) benennen Start und Ziel und schlagen den Zweck vor, auf Wunsch
+  ermittelt OpenStreetMap die Adresse. Zweck mit einem Tipp (Beruflich, Arbeitsweg, Privat), Reisezweck,
+  besuchte Firma, Fahrer, Fahrten zusammenlegen, Fahrten von Hand eintragen, Summen nach Zweck, CSV-Export.
+  Spätere Änderungen werden protokolliert und im Export ausgewiesen. Eine zertifizierte Lösung fürs Finanzamt
+  ist das nicht.
+- **Fahrzeugsymbol** frei wählbar: Limousine, Kombi, Kleinwagen, Sportwagen, SUV, Van, Transporter, Camper.
 - **Reifensätze** mit Montagezeiten (Kilometer je Satz), Profiltiefe, DOT-Alter und Saisonhinweis.
 - **Fehlercodes** aus Carly oder der Werkstatt, allgemeine OBD-Codes werden gedeutet. Einen **Carly-Bericht**
   (PDF, Bildschirmfoto oder Text) lädst du unter Fehlercodes hoch: CarHelper liest Codes, Steuergerät, Status,
@@ -189,6 +198,12 @@ Danach im Ordner `~/CarHelper`:
 | `./install.sh backup-dir /mnt/nas/carhelper` | Sicherungen auf eine Freigabe legen |
 | `./install.sh backup-key` | Sicherungen mit age verschlüsseln |
 | `./install.sh logs` | Protokolle |
+
+### Karten
+
+Die Karte lädt ihre Kacheln vom Kartendienst CARTO (Daten von OpenStreetMap) direkt in den Browser. Die
+Standortpunkte selbst bleiben auf deinem Server. Adressen für das Fahrtenbuch holt der Server nur, wenn du es
+unter Fahrten → Orte einschaltest (Nominatim, höchstens eine Anfrage pro Sekunde).
 
 ### Reverse Proxy (Nginx Proxy Manager)
 

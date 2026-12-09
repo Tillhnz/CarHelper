@@ -61,14 +61,22 @@ def run_recurring() -> None:
         inbox.book_recurring(db)
 
 
+def run_geocode() -> None:
+    from . import logbook
+    with SessionLocal() as db:
+        for user in db.scalars(select(User).where(User.geocode.is_(True))).all():
+            logbook.label_trips(db, user)
+
+
 def _loop():
-    last_paperless = last_recurring = 0.0
+    last_paperless = last_recurring = last_geo = 0.0
     while True:
         now = time.monotonic()
         for name, fn, due in (
             ("ha", run_ha, True),
             ("paperless", run_paperless, now - last_paperless >= settings.paperless_poll_minutes * 60),
             ("recurring", run_recurring, now - last_recurring >= 3600),
+            ("geocode", run_geocode, now - last_geo >= 300),
         ):
             if not due:
                 continue
@@ -80,6 +88,8 @@ def _loop():
                 last_paperless = now
             if name == "recurring":
                 last_recurring = now
+            if name == "geocode":
+                last_geo = now
         time.sleep(max(15, settings.ha_poll_seconds))
 
 

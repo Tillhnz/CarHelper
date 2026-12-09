@@ -39,6 +39,7 @@ class IntegrationsIn(BaseModel):
     ha_url: str | None = Field(None, max_length=300)
     ha_token: str | None = Field(None, max_length=400)
     tk_key: str | None = Field(None, max_length=64)
+    geocode: bool | None = None  # None = unverändert
     clear: list[Literal["paperless", "ha", "tk"]] = []
 
     @field_validator("paperless_url", "ha_url")
@@ -58,6 +59,7 @@ def integrations_out(u: User, request: Request | None = None) -> dict:
                       "webhook": f"{public}/api/paperless/webhook/{u.paperless_hook}" if u.paperless_hook else None},
         "ha": {"url": u.ha_url, "token_set": bool(u.ha_token)},
         "tk": {"key_set": bool(u.tk_key)},
+        "geocode": bool(u.geocode),
         "ocr": ocr.available(),
     }
 
@@ -70,6 +72,8 @@ def get_integrations(request: Request, user: User = Depends(current_user)):
 @router.put("/integrations")
 def save_integrations(data: IntegrationsIn, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     user.auto_accept = data.auto_accept
+    if data.geocode is not None:
+        user.geocode = data.geocode
     if "paperless" in data.clear:
         user.paperless_url = user.paperless_token = user.paperless_hook = None
         user.paperless_last_id = None

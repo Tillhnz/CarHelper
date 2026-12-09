@@ -7,6 +7,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 Body = Literal["kleinwagen", "limousine", "kombi", "suv", "van", "transporter", "camper", "sonstiges"]
 Fuel = Literal["benzin", "diesel", "hybrid", "elektro", "lpg", "cng"]
 Gear = Literal["manuell", "automatik"]
+Icon = Literal["limousine", "kombi", "kleinwagen", "sportwagen", "suv", "van", "transporter", "camper"]
 
 
 def _not_future(v: date) -> date:
@@ -66,6 +67,7 @@ class VehicleIn(BaseModel):
     body: Body = "kombi"
     fuel: Fuel = "benzin"
     transmission: Gear = "manuell"
+    icon: Icon | None = None  # Symbol; leer = passend zur Bauform
     year: int | None = Field(None, ge=1900, le=2100)
     first_registration: date | None = None
     plate: str | None = Field(None, max_length=20)
@@ -222,7 +224,7 @@ class DtcIn(BaseModel):
     description: str | None = Field(None, max_length=300)
     module: str | None = Field(None, max_length=80)
     status: Literal["open", "fixed", "ignored"] = "open"
-    source: Literal["manual", "carly", "obd"] = "manual"
+    source: Literal["manual", "carly", "obd", "paperless", "scan"] = "manual"
     odometer: int | None = Field(None, ge=0, le=5_000_000)
     note: str | None = Field(None, max_length=5000)
 

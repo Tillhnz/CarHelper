@@ -66,47 +66,74 @@ export function Plakette({ year, color, size = 64 }) {
 // ---------- Fahrzeug als Strichzeichnung je Bauform ----------
 
 const ART = {
-  van: (
-    <>
-      <path d="M14 70 V56 Q14 47 24 45 L58 41 L88 18 Q92 15 98 15 H192 Q203 15 207 25 L218 52 Q226 55 226 64 V70" />
-      <path d="M14 70 H38 M74 70 H156 M192 70 H226" />
-      <path d="M64 41 L92 21 H130 V41 Z" opacity=".6" /><path d="M136 21 H188 Q196 21 199 28 L205 41 H136 Z" opacity=".6" />
-    </>
-  ),
-  camper: (
-    <>
-      <path d="M12 70 V52 Q12 44 22 42 L44 38 L62 16 Q65 12 71 12 H206 Q216 12 218 22 L222 60 Q228 62 228 66 V70" />
-      <path d="M74 12 L82 2 H196 L204 12" opacity=".7" />
-      <path d="M12 70 H38 M74 70 H156 M192 70 H228" />
-      <path d="M50 38 L66 18 H100 V38 Z" opacity=".6" /><path d="M108 20 H150 V38 H108 Z" opacity=".6" />
-    </>
-  ),
-  car: (
-    <>
-      <path d="M10 68 V58 Q10 50 20 48 L60 42 L92 22 Q98 18 106 18 H162 Q172 18 180 26 L196 42 L220 47 Q230 50 230 60 V68" />
-      <path d="M10 68 H38 M74 68 H156 M192 68 H230" />
-      <path d="M70 42 L98 25 H128 V42 Z" opacity=".6" /><path d="M134 25 H160 Q166 25 171 30 L183 42 H134 Z" opacity=".6" />
-    </>
-  ),
-  suv: (
-    <>
-      <path d="M12 68 V52 Q12 44 22 42 L54 38 L80 16 Q85 12 92 12 H176 Q186 12 192 22 L204 40 L222 44 Q230 47 230 56 V68" />
-      <path d="M12 68 H38 M74 68 H156 M192 68 H230" />
-      <path d="M62 38 L86 18 H124 V38 Z" opacity=".6" /><path d="M130 18 H174 Q181 18 185 24 L194 38 H130 Z" opacity=".6" />
-    </>
-  ),
+  limousine: { y: 68, d: [
+    "M10 68 V58 Q10 50 20 48 L60 42 L92 22 Q98 18 106 18 H162 Q172 18 180 26 L196 42 L220 47 Q230 50 230 60 V68",
+    "M10 68 H38 M74 68 H156 M192 68 H230",
+  ], w: ["M70 42 L98 25 H128 V42 Z", "M134 25 H160 Q166 25 171 30 L183 42 H134 Z"] },
+  kombi: { y: 68, d: [
+    "M10 68 V58 Q10 50 20 48 L58 42 L88 22 Q94 18 102 18 H206 Q214 18 218 26 L226 44 Q230 49 230 58 V68",
+    "M10 68 H38 M74 68 H156 M192 68 H230",
+  ], w: ["M66 42 L91 24 H126 V42 Z", "M132 24 H168 V42 H132 Z", "M174 24 H203 Q209 24 212 30 L217 42 H174 Z"] },
+  kleinwagen: { y: 68, x: [75, 175], d: [
+    "M35 68 V58 Q35 50 45 48 L77 42 L105 20 Q110 16 117 16 H171 Q181 16 187 26 L199 46 Q205 50 205 58 V68",
+    "M35 68 H60 M90 68 H160 M190 68 H205",
+  ], w: ["M84 42 L108 22 H137 V42 Z", "M143 22 H169 Q176 22 180 29 L187 42 H143 Z"] },
+  sportwagen: { y: 68, x: [58, 182], d: [
+    "M8 68 V60 Q8 54 18 52 L74 46 L110 28 Q118 24 128 24 H160 Q176 24 190 34 L214 48 Q230 52 232 60 V68",
+    "M8 68 H43 M73 68 H167 M197 68 H232", "M212 46 L229 43",
+  ], w: ["M86 46 L114 31 Q120 28 126 28 H150 V46 Z", "M156 28 H160 Q172 28 183 36 L195 46 H156 Z"] },
+  suv: { y: 68, d: [
+    "M12 68 V52 Q12 44 22 42 L54 38 L80 16 Q85 12 92 12 H176 Q186 12 192 22 L204 40 L222 44 Q230 47 230 56 V68",
+    "M12 68 H38 M74 68 H156 M192 68 H230",
+  ], w: ["M62 38 L86 18 H124 V38 Z", "M130 18 H174 Q181 18 185 24 L194 38 H130 Z"] },
+  van: { y: 70, d: [
+    "M14 70 V56 Q14 47 24 45 L58 41 L88 18 Q92 15 98 15 H192 Q203 15 207 25 L218 52 Q226 55 226 64 V70",
+    "M14 70 H38 M74 70 H156 M192 70 H226",
+  ], w: ["M64 41 L92 21 H130 V41 Z", "M136 21 H188 Q196 21 199 28 L205 41 H136 Z"] },
+  transporter: { y: 70, d: [
+    "M12 70 V54 Q12 46 22 44 L48 40 L66 14 Q69 9 76 9 H214 Q222 9 223 18 L226 62 Q228 64 228 66 V70",
+    "M12 70 H38 M74 70 H156 M192 70 H228",
+  ], w: ["M54 40 L70 16 H100 V40 Z"], thin: ["M108 14 V62"] },
+  camper: { y: 70, d: [
+    "M12 70 V52 Q12 44 22 42 L44 38 L62 16 Q65 12 71 12 H206 Q216 12 218 22 L222 60 Q228 62 228 66 V70",
+    "M12 70 H38 M74 70 H156 M192 70 H228",
+  ], w: ["M50 38 L66 18 H100 V38 Z", "M108 20 H150 V38 H108 Z"], thin: ["M74 12 L82 2 H196 L204 12"] },
 };
-const ART_FOR = { van: "van", transporter: "van", kombi: "van", camper: "camper", suv: "suv", limousine: "car", kleinwagen: "car", sonstiges: "car" };
 
-export function VehicleArt({ body, className = "art" }) {
-  const k = ART_FOR[body] ?? "car";
+export const VEHICLE_ICONS = {
+  limousine: "Limousine", kombi: "Kombi", kleinwagen: "Kleinwagen", sportwagen: "Sportwagen",
+  suv: "SUV", van: "Van / Bus", transporter: "Transporter", camper: "Camper",
+};
+const ART_FOR = { van: "van", transporter: "transporter", kombi: "kombi", camper: "camper", suv: "suv", limousine: "limousine", kleinwagen: "kleinwagen", sonstiges: "limousine" };
+export const iconFor = (body, icon) => (icon && ART[icon] ? icon : ART_FOR[body] ?? "limousine");
+
+export function VehicleArt({ body, icon, className = "art" }) {
+  const a = ART[iconFor(body, icon)];
+  const [x1, x2] = a.x ?? [56, 174];
   return (
     <svg className={className} viewBox="0 0 240 88" fill="none" stroke="currentColor" strokeWidth="2.4"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {ART[k]}
-      <circle cx="56" cy={k === "car" || k === "suv" ? 68 : 70} r="15" /><circle cx="56" cy={k === "car" || k === "suv" ? 68 : 70} r="6" />
-      <circle cx="174" cy={k === "car" || k === "suv" ? 68 : 70} r="15" /><circle cx="174" cy={k === "car" || k === "suv" ? 68 : 70} r="6" />
+      {a.d.map((d) => <path key={d} d={d} />)}
+      {a.w.map((d) => <path key={d} d={d} opacity=".6" />)}
+      {(a.thin ?? []).map((d) => <path key={d} d={d} opacity=".5" />)}
+      {[x1, x2].map((x) => <g key={x}><circle cx={x} cy={a.y} r="15" /><circle cx={x} cy={a.y} r="6" /></g>)}
     </svg>
+  );
+}
+
+/** Symbol fürs Fahrzeug wählen: alle Zeichnungen nebeneinander. */
+export function IconPicker({ value, body, onChange }) {
+  const current = iconFor(body, value);
+  return (
+    <div className="icon-picker" role="radiogroup" aria-label="Symbol">
+      {Object.entries(VEHICLE_ICONS).map(([k, label]) => (
+        <button key={k} type="button" role="radio" aria-checked={current === k} className={current === k ? "on" : ""}
+          onClick={() => onChange(k)}>
+          <VehicleArt icon={k} className="icon-art" />
+          <span>{label}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

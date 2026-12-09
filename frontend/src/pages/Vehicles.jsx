@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { Loading, toast, useData, useLoad } from "../components/feedback.jsx";
-import { Field, Plate, Segmented, Status, UnitInput, VehicleArt, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
+import { Field, IconPicker, Plate, Segmented, Status, UnitInput, VehicleArt, numOrNull, strOrNull, useForm } from "../components/ui.jsx";
 import { dueText, fmtKm } from "../format.js";
 import ScanButton, { applyScan } from "../components/Scan.jsx";
 import { ModelPicker, PlanList, usePlanSuggestion } from "../components/ModelPicker.jsx";
@@ -46,7 +46,7 @@ function VehicleTile({ v }) {
         </div>
         <div className="sub">{[[v.make, v.model].filter(Boolean).join(" "), v.year, v.fuel_label].filter(Boolean).join(" · ")}</div>
       </div>
-      <VehicleArt body={v.body} />
+      <VehicleArt body={v.body} icon={v.icon} />
       <div className="foot">
         <span className="km">{v.odometer != null ? `${fmtKm(v.odometer)} km` : "–"}</span>
         {v.sold ? <span className="sub">verkauft</span> : v.due ? <Status status="due" label={`${v.due} fällig`} />
@@ -62,7 +62,7 @@ function VehicleTile({ v }) {
 export function vehicleBody(f) {
   return {
     name: f.name.trim(), make: strOrNull(f.make), model: strOrNull(f.model), variant: strOrNull(f.variant), body: f.body,
-    fuel: f.fuel, transmission: f.transmission, year: numOrNull(f.year), first_registration: f.first_registration || null,
+    fuel: f.fuel, transmission: f.transmission, icon: f.icon || null, year: numOrNull(f.year), first_registration: f.first_registration || null,
     plate: strOrNull(f.plate), vin: strOrNull(f.vin), engine_code: strOrNull(f.engine_code), power_kw: numOrNull(f.power_kw),
     tank_liters: numOrNull(f.tank_liters), purchase_date: f.purchase_date || null, purchase_price: numOrNull(f.purchase_price),
     purchase_km: numOrNull(f.purchase_km), sold_date: f.sold_date || null, sale_price: numOrNull(f.sale_price), notes: strOrNull(f.notes),
@@ -73,7 +73,7 @@ export function vehicleState(v = {}) {
   const s = (x) => x ?? "";
   return {
     name: s(v.name), make: s(v.make), model: s(v.model), variant: s(v.variant), body: v.body ?? "kombi", fuel: v.fuel ?? "benzin",
-    transmission: v.transmission ?? "manuell", year: s(v.year), first_registration: s(v.first_registration), plate: s(v.plate),
+    transmission: v.transmission ?? "manuell", icon: v.icon ?? "", year: s(v.year), first_registration: s(v.first_registration), plate: s(v.plate),
     vin: s(v.vin), engine_code: s(v.engine_code), power_kw: s(v.power_kw), tank_liters: s(v.tank_liters),
     purchase_date: s(v.purchase_date), purchase_price: s(v.purchase_price), purchase_km: s(v.purchase_km),
     sold_date: s(v.sold_date), sale_price: s(v.sale_price), notes: s(v.notes),
@@ -96,6 +96,10 @@ export function VehicleFields({ f, set, full }) {
         </Field>
         <div className="field span-all">
           <Segmented label="Getriebe" value={f.transmission} onChange={set("transmission")} options={[["manuell", "Schaltgetriebe"], ["automatik", "Automatik"]]} />
+        </div>
+        <div className="field span-all">
+          <span className="field-label">Symbol</span>
+          <IconPicker value={f.icon} body={f.body} onChange={set("icon")} />
         </div>
       </div>
       <details className="more" style={{ marginTop: "1rem" }} open={full}>
