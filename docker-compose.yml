@@ -37,6 +37,22 @@ services:
       JOBS_ENABLED: ${JOBS_ENABLED:-true}
       HA_POLL_SECONDS: ${HA_POLL_SECONDS:-60}
       PAPERLESS_POLL_MINUTES: ${PAPERLESS_POLL_MINUTES:-10}
+      UPDATER_URL: ${UPDATER_URL:-http://updater:9000}
+      UPDATE_NOTIFY: ${UPDATE_NOTIFY:-true}
+
+  # Führt Updates aus der App aus (Einstellungen → Updates). Kein veröffentlichter Port, nur das Backend erreicht
+  # ihn (mit Token). Der Zugriff auf den Docker-Socket entspricht Root-Rechten auf dem Server. Wer das nicht
+  # möchte, entfernt diesen Block und aktualisiert mit ./install.sh update im Terminal.
+  updater:
+    build: ./updater
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+    volumes:
+      - .:/project
+      - ${BACKUP_DIR:-./backups}:/project/backups
+      - /var/run/docker.sock:/var/run/docker.sock
 
   frontend:
     build: ./frontend

@@ -15,14 +15,15 @@ export default function Cockpit() {
   const choose = (id) => { setVid(id); api.post(`/vehicles/${id}/select`).catch(() => {}); };
   const v = data.vehicle;
   return (
-    <div className="bento">
+    <>
       {data.inbox_open > 0 && (
-        <Link className="tile dark b-inbox" to="/inbox" style={{ gridColumn: "1 / -1" }}>
+        <Link className="tile dark b-inbox" to="/inbox" style={{ marginBottom: "var(--gap)" }}>
           <span className="type-dot" style={{ background: "var(--sig)", color: "var(--sig-ink)" }}><Icon name="log" size={18} /></span>
           <span className="big">{data.inbox_open === 1 ? "1 Vorschlag im Eingang" : `${data.inbox_open} Vorschläge im Eingang`}</span>
           <span className="sub" style={{ marginLeft: "auto" }}>Prüfen</span>
         </Link>
       )}
+    <div className="bento">
       <CarTile data={data} onChoose={choose} />
       <UrgentTile data={data} />
       <NextServiceTile data={data} />
@@ -34,6 +35,7 @@ export default function Cockpit() {
       <NextList data={data} />
       <RecentTile data={data} />
     </div>
+    </>
   );
 }
 

@@ -120,7 +120,8 @@ cat <<EOF
 
  Öffnen:          ${PUBLIC_URL}
  In den Container: pct enter $CT_ID
- Aktualisieren:    pct exec $CT_ID -- bash -c 'cd ~/CarHelper && ./install.sh update'
+ Aktualisieren:    in der App unter Einstellungen → Updates
+                   (oder pct exec $CT_ID -- bash -c 'cd ~/CarHelper && ./install.sh update')
  Sichern:          pct exec $CT_ID -- bash -c 'cd ~/CarHelper && ./install.sh backup'
 
  Danach: Konto anlegen. Das erste Konto verwaltet den Server, weitere

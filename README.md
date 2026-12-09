@@ -139,11 +139,27 @@ Legt einen Debian-12-Container mit Docker an und installiert CarHelper darin. Op
 curl -fsSL https://raw.githubusercontent.com/Tillhnz/CarHelper/main/install.sh | bash
 ```
 
+### Updates
+
+Wie bei BikeHelper aus der App heraus: **Einstellungen → Server → Updates** zeigt die installierte Version, sucht auf
+GitHub nach neuen und spielt sie per Knopf ein. Vorher wird die Datenbank gesichert; startet die neue Version
+nicht, geht CarHelper selbst zur alten zurück. Liegt eine neue Version bereit, erscheint für Administratoren unten
+rechts ein Hinweis, und mit ntfy-Thema kommt eine Push-Nachricht (alle 6 Stunden geprüft, Sicherheitsupdates
+gekennzeichnet). Den Hinweis schaltet `UPDATE_NOTIFY=false` ab.
+
+Das erledigt ein kleiner Update-Dienst (Container `updater`) ohne eigenen Port, den nur das Backend mit Token
+erreicht. Er darf Docker steuern; wer das nicht möchte, entfernt den Block in `docker-compose.yml` und nutzt
+`./install.sh update`.
+
+**Bestehende Installation:** Der Update-Dienst kommt mit diesem Update dazu. Einmalig im Terminal
+`./install.sh update` ausführen (beim Proxmox-Container: `pct exec <ID> -- bash -c 'cd ~/CarHelper && ./install.sh update'`),
+danach geht es per Knopf.
+
 Danach im Ordner `~/CarHelper`:
 
 | Befehl | Wirkung |
 |---|---|
-| `./install.sh update` | neueste Version holen und neu starten |
+| `./install.sh update` | neueste Version holen und neu starten (sonst: Einstellungen → Updates) |
 | `./install.sh url https://car.example.de` | öffentliche Adresse setzen |
 | `./install.sh unlock` / `lock` | weitere Konten erlauben / sperren |
 | `./install.sh backup` / `restore <datei>` | Datenbank sichern / zurückspielen |

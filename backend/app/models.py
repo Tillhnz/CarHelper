@@ -306,3 +306,10 @@ class Suggestion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
     entry_type: Mapped[str | None] = mapped_column(String(12))
     entry_id: Mapped[int | None] = mapped_column(Integer)
+
+
+class AppSetting(Base):
+    """Einfache Schlüssel-Wert-Ablage für den Server (z. B. welche Version zuletzt gemeldet wurde)."""
+    __tablename__ = "app_settings"
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[str | None] = mapped_column(Text)

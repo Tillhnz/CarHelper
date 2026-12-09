@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     obd_enabled: bool = True
     obd_retention_days: int = 90
 
+    # Updates aus der App: interner Update-Dienst (leer = keiner) und Push bei neuen Versionen
+    updater_url: str = ""
+    update_notify: bool = True
+
     # Hintergrundarbeiten: Home Assistant abfragen, Paperless abholen, wiederkehrende Kosten buchen
     jobs_enabled: bool = True
     ha_poll_seconds: int = 60

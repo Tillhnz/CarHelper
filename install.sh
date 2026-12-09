@@ -219,7 +219,7 @@ cmd_install() {
     dann die Adresse eintragen:
       ./install.sh url https://deine-domain.de
 
- Aktualisieren:  ./install.sh update
+ Aktualisieren:  in der App unter Einstellungen → Updates, oder ./install.sh update
 ────────────────────────────────────────────────────────
 EOF
 }
@@ -275,7 +275,7 @@ ensure_age() {
   as_root apt-get install -y -qq age
 }
 
-apply_backup_env() { :; }  # die Sicherung läuft über dieses Skript, nichts neu zu starten
+apply_backup_env() { (cd "$APP_DIR" && "${DOCKER[@]}" compose up -d --build updater); }
 
 cmd_backup_dir() {
   [ -n "${1:-}" ] || die "Bitte einen Ordner angeben, z. B.: ./install.sh backup-dir /mnt/nas/carhelper"

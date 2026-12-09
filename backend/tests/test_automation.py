@@ -196,3 +196,32 @@ def test_scan_registration_photo(client, auth):
     data = r.json()["data"]
     assert len(data.get("vin", "")) == 17 and data["vin"].startswith("WVWZZZ") and data.get("make") == "VW"
     assert data.get("plate") == "HH-CH 212" and data.get("first_registration") == "2012-03-14"
+
+
+def test_update_endpoints(client, auth, monkeypatch):
+    from fastapi import HTTPException
+
+    from app import updatewatch
+    from app.routers import admin
+    me = client.get("/api/me", headers=auth).json()
+    calls = []
+
+    def fake(method, path, timeout=90):
+        calls.append((method, path))
+        if path.startswith("/status"):
+            return {"version": {"commit": "abc123", "date": "2026-12-08", "subject": "x"}, "behind": 2,
+                    "changes": ["2026-12-09  Bump httpx", "2026-12-09  Neues Design"], "job": {"state": "idle"}}
+        return {"ok": True}
+
+    monkeypatch.setattr(admin, "_updater", fake)
+    if me["is_admin"]:
+        r = client.get("/api/admin/update?check=true", headers=auth)
+        assert r.json()["behind"] == 2
+        assert client.post("/api/admin/update", headers=auth).status_code == 202
+        assert admin.hint_from_status(fake("GET", "/status"))["security"] is True
+    else:
+        assert client.get("/api/admin/update", headers=auth).status_code == 403
+    sent = []
+    assert updatewatch.describe(["2026-12-09  Bump httpx"], 1)[0] is True
+    monkeypatch.setattr(admin, "_updater", lambda *a, **k: (_ for _ in ()).throw(HTTPException(503, "weg")))
+    assert updatewatch.run_once(send=lambda *a: sent.append(a)) is False

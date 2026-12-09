@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { api } from "../api.js";
 import { useData } from "./feedback.jsx";
 import { Icon } from "./ui.jsx";
+import UpdateToast from "./UpdateToast.jsx";
 
 const LINKS = [
   ["/", "Cockpit", "cockpit"],
@@ -15,7 +16,7 @@ export function Brand() {
   return <Link to="/" className="brand"><i aria-hidden="true" />CarHelper</Link>;
 }
 
-export default function Shell({ children }) {
+export default function Shell({ children, isAdmin }) {
   const { capture, version } = useData();
   const [open, setOpen] = useState(0);
   useEffect(() => {
@@ -42,6 +43,7 @@ export default function Shell({ children }) {
       </header>
 
       <main className="main" id="inhalt">{children}</main>
+      {isAdmin && <UpdateToast />}
 
       <nav className="tabbar" aria-label="Hauptnavigation">
         {LINKS.slice(0, 2).map(([to, label, icon]) => (

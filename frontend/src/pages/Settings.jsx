@@ -4,6 +4,7 @@ import { toast } from "../components/feedback.jsx";
 import { Field, Segmented, useForm } from "../components/ui.jsx";
 import { getTheme, setTheme } from "../theme.js";
 import Connections from "./Connections.jsx";
+import Updates from "./Updates.jsx";
 
 export default function Settings({ user, onChange, onLogout }) {
   const [theme, setThemeState] = useState(getTheme());
@@ -56,6 +57,8 @@ export default function Settings({ user, onChange, onLogout }) {
 
       <h2 className="section" style={{ margin: "2rem 0.2rem 0.8rem" }}>Verbindungen</h2>
       <Connections />
+
+      {user.is_admin && <><h2 className="section" style={{ margin: "2rem 0.2rem 0.8rem" }}>Server</h2><Updates /></>}
 
       <section className="panel">
         <h2 style={{ marginBottom: "0.8rem" }}>Darstellung</h2>
