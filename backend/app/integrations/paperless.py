@@ -28,14 +28,40 @@ def _client(user: User) -> httpx.Client:
     if not (user.paperless_url and user.paperless_token):
         raise PaperlessError("Paperless ist nicht eingerichtet")
     return httpx.Client(base_url=user.paperless_url.rstrip("/"), timeout=TIMEOUT,
-                        headers={"Authorization": f"Token {user.paperless_token}", "Accept": "application/json; version=5"})
+                        headers={"Authorization": f"Token {user.paperless_token}", "Accept": "application/json"})
+
+
+def _request(c: httpx.Client, path: str, params: dict | None) -> httpx.Response:
+    try:
+        return c.get(path, params=params)
+    except httpx.HTTPError as e:
+        raise PaperlessError(f"Paperless nicht erreichbar: {e.__class__.__name__}") from e
+
+
+def _negotiate(c: httpx.Client, path: str, params: dict | None, first: httpx.Response) -> httpx.Response:
+    """Paperless lehnt die angefragte API-Version mit 406 ab (alte Versionen werden nach und nach entfernt).
+
+    Gelesen werden nur id, title, content und created – die sind in allen Versionen gleich. Also die Version
+    nehmen, die der Server selbst nennt, sonst von neu nach alt durchprobieren.
+    """
+    candidates = [v for v in (first.headers.get("X-Api-Version"),) if v and v.isdigit()]
+    candidates += [str(v) for v in range(20, 0, -1) if str(v) not in candidates]
+    r = first
+    for v in candidates:
+        c.headers["Accept"] = f"application/json; version={v}"
+        r = _request(c, path, params)
+        if r.status_code != 406:
+            log.info("Paperless: API-Version %s", v)
+            return r
+    return r
 
 
 def _get(c: httpx.Client, path: str, params: dict | None = None) -> dict:
-    try:
-        r = c.get(path, params=params)
-    except httpx.HTTPError as e:
-        raise PaperlessError(f"Paperless nicht erreichbar: {e.__class__.__name__}") from e
+    r = _request(c, path, params)
+    if r.status_code == 406:
+        r = _negotiate(c, path, params, r)
+    if r.status_code == 406:
+        raise PaperlessError("Paperless akzeptiert keine API-Version, die CarHelper kennt")
     if r.status_code in (401, 403):
         raise PaperlessError("Paperless lehnt den Token ab")
     if r.status_code >= 400:

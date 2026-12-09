@@ -225,3 +225,31 @@ def test_update_endpoints(client, auth, monkeypatch):
     assert updatewatch.describe(["2026-12-09  Bump httpx"], 1)[0] is True
     monkeypatch.setattr(admin, "_updater", lambda *a, **k: (_ for _ in ()).throw(HTTPException(503, "weg")))
     assert updatewatch.run_once(send=lambda *a: sent.append(a)) is False
+
+
+def test_paperless_api_version_negotiation():
+    """Neuere Paperless-Versionen lehnen alte API-Versionen mit 406 ab; CarHelper sucht sich eine passende."""
+    import httpx
+    from app.integrations import paperless
+    seen = []
+
+    def handler(req):
+        accept = req.headers.get("accept", "")
+        seen.append(accept)
+        if accept != "application/json; version=12":
+            return httpx.Response(406, json={"detail": "Invalid version in \"Accept\" header."}, headers={"X-Api-Version": "12"})
+        return httpx.Response(200, json={"count": 1, "results": []})
+
+    with httpx.Client(base_url="http://p.test", headers={"Accept": "application/json"}, transport=httpx.MockTransport(handler)) as c:
+        assert paperless._get(c, "/api/tags/")["count"] == 1
+        assert paperless._get(c, "/api/documents/")["count"] == 1  # Version bleibt gemerkt
+    assert seen == ["application/json", "application/json; version=12", "application/json; version=12"]
+
+    def never(req):
+        return httpx.Response(406, json={})
+    with httpx.Client(base_url="http://p.test", transport=httpx.MockTransport(never)) as c:
+        try:
+            paperless._get(c, "/api/tags/")
+            assert False
+        except paperless.PaperlessError as e:
+            assert "API-Version" in str(e)
