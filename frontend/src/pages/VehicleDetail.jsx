@@ -459,7 +459,7 @@ function DtcTab({ v }) {
           <button className="btn small ghost" onClick={() => capture("dtc", { vehicleId: v.id })}>Code erfassen</button>
         </div>
       </div>
-      <p className="muted small">Lad den Bericht aus Carly hoch (in der App teilen oder als PDF speichern, Bildschirmfotos gehen auch). CarHelper liest Codes, Steuergerät, Kilometerstand und Datum. Allgemeine OBD-Codes (P0…, P2…, U0…) werden gedeutet, Herstellercodes bleiben, wie sie sind.</p>
+      <p className="muted small">Teil den Diagnosebericht in der Carly-App und füg den Link ein, oder lad die gespeicherte Seite (.mht), ein PDF oder Bildschirmfotos hoch. CarHelper liest Codes, Steuergerät, Bewertung, Kilometerstand und Datum. Allgemeine OBD-Codes (P0…, P2…, U0…) werden gedeutet, Herstellercodes bleiben, wie sie sind.</p>
       {data.length === 0 ? <p className="muted">Keine Fehlercodes erfasst.</p> : (
         <ul className="rows">
           {data.map((d) => (

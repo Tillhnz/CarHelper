@@ -1,0 +1,280 @@
+From: <Saved by Blink>
+Snapshot-Content-Location: https://reports-html.mycarly.io//fault-report?lng=de&id=FR-ENTFERNT
+Subject: Carly Diagnose Report
+Date: Sun, 13 Dec 2026 20:05:08 GMT
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----MultipartBoundary--6pdfrPY2xpPIpovpqCMmp9HsFRmTwhHoUIhW0OHODl----"
+
+
+------MultipartBoundary--6pdfrPY2xpPIpovpqCMmp9HsFRmTwhHoUIhW0OHODl----
+Content-Type: text/html
+Content-ID: <frame-46AB9B8258A9DD4EBE78250916DB66E4@mhtml.blink>
+Content-Transfer-Encoding: binary
+Content-Location: https://reports-html.mycarly.io//fault-report?lng=de&id=FR-ENTFERNT
+
+<!DOCTYPE html><html lang="de"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Carly Diagnose Report</title>
+    
+    <meta content="noindex, nofollow" name="robots">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <link href="https://cdn.mycarly.com/fonts/inter/style.css" media="all" rel="stylesheet" type="text/css">
+    <link href="https://cdn.mycarly.com/fonts/veneer/style.css" media="all" rel="stylesheet" type="text/css">
+    <link href="https://cdn.mycarly.com/fonts/icomoon/style.css" media="all" rel="stylesheet" type="text/css">
+    <link href="https://reports-html.mycarly.io/webviews/static/style.css?v=00a3205e64d0" media="all" rel="stylesheet" type="text/css">
+</head>
+<body>
+
+<main class="fault-report">
+    <header>
+        <section>
+            <h1>Carly Diagnose Bericht</h1>
+            <h2>
+                
+                    Volkswagen
+                
+            </h2>
+        </section>
+        <img alt="carly logo" src="https://cdn.mycarly.com/assets/logos/carly-logo-horizontal-black.svg" title="Carly" width="100" height="50">
+    </header>
+    <section class="overview">
+        <h2>
+            <span>Überblick</span>
+            <time>13.12.2026</time>
+        </h2>
+        <div class="overview-stats">
+            <section>
+                <h3 class="icon-warning">
+                    Status
+                </h3>
+                <span class="text-color-severe">Schlecht</span>
+            </section>
+            <section>
+                <h3 class="icon-power">
+                    Probleme
+                </h3>
+                <span>10</span>
+            </section>
+            <section>
+                <h3 class="icon-digital-garage">
+                    Zusammenfassung
+                </h3>
+                <p>
+                    Ihr Auto hat <b>0 kritische Probleme</b> in 26 verschiedenen Systemen. Unsere Mechaniker empfehlen, diese Probleme zuerst zu überprüfen.
+                </p>
+            </section>
+            <section>
+                <h3 class="icon-used-car">
+                    Systeme
+                </h3>
+                <p>
+                    Insgesamt hat Carly <b>26 Steuergeräte</b> in Ihrem Auto erkannt.
+                </p>
+                <canvas data-state-critical="0" data-state-moderate="3" data-state-passed="21" data-state-severe="2" height="150" width="150">
+                </canvas>
+                <ul>
+                    <li>Kritisch</li>
+                    <li>Schlecht</li>
+                    <li>Akzeptabel</li>
+                    <li>Gut</li>
+                </ul>
+            </section>
+        </div>
+    </section>
+    <section class="fault-report-issues">
+        <h2>
+            <span>Systeme mit Problemen</span>
+        </h2>
+        
+            <section>
+                
+                    <h3 class="severe">Motor</h3>
+                    <article>
+                        
+                            <section>
+                                <h4>P018100</h4>
+                                <p>Kraftstofftemperaturfühler Schaltkreis (Bank 1) - Bereichs- oder Leistungsproblem</p>
+                                <span class="issue-severe">Schlecht</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>268033 km</dd>
+                                </dl>
+                            </section>
+                        
+                            <section>
+                                <h4>P018200</h4>
+                                <p>Kraftstofftemperaturfühler Schaltkreis (Bank 1) - niedrig</p>
+                                <span class="issue-severe">Schlecht</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>267701 km</dd>
+                                </dl>
+                            </section>
+                        
+                            <section>
+                                <h4>P229F00</h4>
+                                <p>NOx-Sensor Schaltkreisbereich / Leistungsbank 1 Sensor 2</p>
+                                <span class="issue-moderate">Akzeptabel</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd></dd>
+                                </dl>
+                            </section>
+                        
+                    </article>
+                
+                    <h3 class="severe">Klimaanlage Eingang / Ausgang, Kurzschluss nach Masse</h3>
+                    <article>
+                        
+                            <section>
+                                <h4>B10ABF0</h4>
+                                <p>Kältemitteldruck - unterhalb der Untergrenze</p>
+                                <span class="issue-severe">Schlecht</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>258987 km</dd>
+                                </dl>
+                            </section>
+                        
+                    </article>
+                
+                    <h3 class="moderate">Standheizung</h3>
+                    <article>
+                        
+                            <section>
+                                <h4>DTC_01444</h4>
+                                <p>Unterspannungsabschaltung Automatik</p>
+                                <span class="issue-moderate">Akzeptabel</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>267014 km</dd>
+                                </dl>
+                            </section>
+                        
+                            <section>
+                                <h4>DTC_01407</h4>
+                                <p>Flammenabbruch</p>
+                                <span class="issue-moderate">Akzeptabel</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>267014 km</dd>
+                                </dl>
+                            </section>
+                        
+                            <section>
+                                <h4>DTC_00664</h4>
+                                <p>Kraftstoffvorratsanzeige</p>
+                                <span class="issue-moderate">Akzeptabel</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>267374 km</dd>
+                                </dl>
+                            </section>
+                        
+                    </article>
+                
+                    <h3 class="moderate">Telefon</h3>
+                    <article>
+                        
+                            <section>
+                                <h4>U106600</h4>
+                                <p>Funksteuergerät (RNS), kein Signal / Kommunikation</p>
+                                <span class="issue-moderate">Akzeptabel</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>267333 km</dd>
+                                </dl>
+                            </section>
+                        
+                            <section>
+                                <h4>U014600</h4>
+                                <p>Diagnoseschnittstelle-SG Keine Kommunikation</p>
+                                <span class="issue-moderate">Akzeptabel</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>267333 km</dd>
+                                </dl>
+                            </section>
+                        
+                    </article>
+                
+                    <h3 class="moderate">CAN Gateway</h3>
+                    <article>
+                        
+                            <section>
+                                <h4>DTC_01207</h4>
+                                <p>Steuergerät für Zusatzheizung</p>
+                                <span class="issue-moderate">Akzeptabel</span>
+                                <dl>
+                                    <dt>Letztes Vorkommen:</dt>
+                                    <dd>267473 km</dd>
+                                </dl>
+                            </section>
+                        
+                    </article>
+                
+            </section>
+        
+    </section>
+    <section class="fault-report-passed">
+        <h2>
+            <span>Systeme ohne Probleme</span>
+        </h2>
+        <div>
+            <p>
+                Insgesamt hat Carly <b>21 Steuergeräte</b> identifiziert, die keine Probleme aufweisen. Dennoch empfehlen wir, in regelmäßigen Abständen eine Diagnoseprüfung durchzuführen, um mögliche zukünftige Probleme so früh wie möglich zu erkennen und zu verhindern.
+            </p>
+            <ul>
+                
+                    <li class="icon-nut-screw">ABS Bremsen</li>
+                
+                    <li class="icon-nut-screw">Airbag</li>
+                
+                    <li class="icon-nut-screw">Anhängerkupplung</li>
+                
+                    <li class="icon-nut-screw">Batterie Regulierung</li>
+                
+                    <li class="icon-nut-screw">Beifahrertür</li>
+                
+                    <li class="icon-nut-screw">Bitte Fehlerspeicher des Kombiinstrumentes auslesen</li>
+                
+                    <li class="icon-nut-screw">Einpark/Lenk-Assistent</li>
+                
+                    <li class="icon-nut-screw">Fahrertür</li>
+                
+                    <li class="icon-nut-screw">Getriebe</li>
+                
+                    <li class="icon-nut-screw">Komfort System</li>
+                
+                    <li class="icon-nut-screw">Lenkhilfe</li>
+                
+                    <li class="icon-nut-screw">Lenkrad</li>
+                
+                    <li class="icon-nut-screw">Lenkwinkelsensor</li>
+                
+                    <li class="icon-nut-screw">Media Player 3</li>
+                
+                    <li class="icon-nut-screw">Radio</li>
+                
+                    <li class="icon-nut-screw">Reifendrucküberwachung</li>
+                
+                    <li class="icon-nut-screw">Signal Parkbremse</li>
+                
+                    <li class="icon-nut-screw">Tür Hinten Links</li>
+                
+                    <li class="icon-nut-screw">Tür Hinten Rechts</li>
+                
+                    <li class="icon-nut-screw">Wegfahrsperre</li>
+                
+                    <li class="icon-nut-screw">Zentralelektronik II</li>
+                
+            </ul>
+        </div>
+    </section>
+</main>
+
+
+
+</body></html>
+------MultipartBoundary--6pdfrPY2xpPIpovpqCMmp9HsFRmTwhHoUIhW0OHODl------

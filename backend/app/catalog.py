@@ -139,7 +139,7 @@ COMMON = {
     "U0155": "Keine Verbindung zum Kombiinstrument",
 }
 
-_OBD = re.compile(r"^([PCBU])([0-3])([0-9A-F])([0-9A-F]{2})$")
+_OBD = re.compile(r"^([PCBU])([0-3])([0-9A-F])([0-9A-F]{2})([0-9A-F]{2})?$")  # optional Fehlerart (P018100)
 
 
 def describe_dtc(code: str) -> dict:
@@ -156,5 +156,5 @@ def describe_dtc(code: str) -> dict:
         "area": _AREA[letter],
         "generic": generic,
         "subsystem": _P_SUB.get(sub) if letter == "P" and kind in ("0", "1", "2") else None,
-        "description": COMMON.get(c),
+        "description": COMMON.get(c[:5]),
     }

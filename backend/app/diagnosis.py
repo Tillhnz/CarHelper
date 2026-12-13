@@ -43,10 +43,12 @@ def import_codes(db: Session, v: Vehicle, codes: list[dict], day: date | None, o
         if code in open_by:
             skipped += 1
             continue
-        note = f"Aus {label}-Bericht" + (f", {c['status']}" if c.get("status") else "")
+        extra = [x for x in (c.get("severity") and f"Bewertung {c['severity']}", c.get("status"),
+                             c.get("km") and f"zuletzt bei {c['km']:,} km".replace(",", ".")) if x]
+        note = f"Aus {label}-Bericht" + (f" ({', '.join(extra)})" if extra else "")
         v.dtcs.append(DtcEntry(date=day, code=code, description=(c.get("description") or None) and c["description"][:300],
                                module=(c.get("module") or None) and c["module"][:80], status="open", source=source,
-                               odometer=odometer, note=note))
+                               odometer=c.get("km") or odometer, note=note[:300]))
         added += 1
     if close_missing:
         for code, d in open_by.items():

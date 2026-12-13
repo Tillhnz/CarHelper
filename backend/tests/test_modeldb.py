@@ -235,3 +235,64 @@ def test_paperless_diagnosis_to_inbox(client, auth, sharan, monkeypatch):
     dtcs = client.get(f"/api/vehicles/{sharan['id']}/dtcs", headers=auth).json()
     assert {"P0401", "P2002", "18010", "U0121"} <= {d["code"] for d in dtcs}
     assert all(d["source"] == "paperless" for d in dtcs)
+
+
+# ---------- echter Carly-Bericht (Webseite, als .mht gespeichert) ----------
+
+import pathlib  # noqa: E402
+
+FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "carly_report.mht"
+
+
+def test_real_carly_mht():
+    res, how = carly.read_report(FIXTURE.read_bytes(), "", "Carly_Diagnose_Report_1.mht", date(2026, 12, 13))
+    assert how == "carly-web" and res["make"] == "Volkswagen" and res["date"] == "2026-12-13"
+    codes = {c["code"]: c for c in res["codes"]}
+    assert len(codes) == 10
+    assert codes["P018100"]["module"] == "Motor" and codes["P018100"]["severity"] == "schlecht" and codes["P018100"]["km"] == 268033
+    assert codes["B10ABF0"]["km"] == 258987 and codes["P229F00"]["km"] is None
+    assert codes["DTC_01407"]["module"] == "Standheizung" and codes["DTC_01407"]["description"] == "Flammenabbruch"
+    assert codes["DTC_01207"]["module"] == "CAN Gateway"
+    assert res["min_odometer"] == 268033 and "Getriebe" in res["passed"]
+
+
+def test_real_carly_as_text_like_printed_pdf():
+    html = carly.html_from_mht(FIXTURE.read_bytes())
+    r = carly.parse_report(carly.html_to_text(html), date(2026, 12, 13))
+    got = {c["code"]: (c["module"], c["severity"], c["km"]) for c in r["codes"]}
+    assert got["P018200"] == ("Motor", "schlecht", 267701)
+    assert got["DTC_01444"] == ("Standheizung", "akzeptabel", 267014)
+    assert got["U014600"] == ("Telefon", "akzeptabel", 267333)
+    assert len(got) == 10
+
+
+def test_api_upload_mht_and_link(client, auth, sharan, monkeypatch):
+    vid = sharan["id"]
+    r = client.post(f"/api/vehicles/{vid}/diagnosis/read", headers=auth,
+                    files={"file": ("Carly_Diagnose_Report_1.mht", FIXTURE.read_bytes(), "application/octet-stream")})
+    assert r.status_code == 200, r.text
+    pre = r.json()
+    assert pre["read_by"] == "carly-web" and len(pre["codes"]) == 10
+    assert pre["codes"][0]["known"] is None  # P0181 steht nicht in der kleinen Liste, Carlys Text reicht
+    r = client.post(f"/api/vehicles/{vid}/diagnosis/import", headers=auth, json={"codes": pre["codes"], "date": pre["date"]})
+    assert r.json()["added"] == 10 and r.json()["reading"] is False
+    d = next(x for x in client.get(f"/api/vehicles/{vid}/dtcs", headers=auth).json() if x["code"] == "P018100")
+    assert d["odometer"] == 268033 and "Bewertung schlecht" in d["note"]
+
+    # Link: nur Carlys Berichtsseite
+    assert client.post(f"/api/vehicles/{vid}/diagnosis/read-link", headers=auth,
+                       json={"url": "https://example.org/fault-report?id=1"}).status_code == 422
+    import httpx
+    html = carly.html_from_mht(FIXTURE.read_bytes())
+
+    class FakeClient:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, url, **k): return httpx.Response(200, text=html)
+    from app.routers import diagnosis as dmod
+    monkeypatch.setattr(dmod.httpx, "AsyncClient", FakeClient)
+    r = client.post(f"/api/vehicles/{vid}/diagnosis/read-link", headers=auth,
+                    json={"url": "https://reports-html.mycarly.io//fault-report?lng=de&id=FRabc"})
+    assert r.status_code == 200, r.text
+    assert all(c["exists"] for c in r.json()["codes"])

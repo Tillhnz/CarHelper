@@ -587,3 +587,4 @@ ol.steps strong { color: var(--ink); }
   .user-row .member-actions { grid-column: 1 / -1; justify-content: flex-start; }
   .share-add { grid-template-columns: 1fr; }
 }
+.tag.due { background: var(--due-wash); color: var(--due); }
