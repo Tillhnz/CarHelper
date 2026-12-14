@@ -153,9 +153,9 @@ function Logbook({ v }) {
                     <li key={t.id} className="trip-row">
                       <button className="trip-main" onClick={() => setEditing(t)}>
                         <span className="num trip-time">{hm(t.start)}–{t.running ? "läuft" : hm(t.end)}</span>
-                        <span className="trip-route"><span>{a}</span> <span aria-hidden="true">→</span><span className="sr-only">nach</span> <span>{b}</span></span>
+                        <span className="trip-route"><span className="from">{a}</span> <span className="to"><span aria-hidden="true">→</span><span className="sr-only">nach</span> {b}</span></span>
                         <span className="muted small num trip-km">
-                          {fmtNum(t.distance_km, 1)} km{t.start_km != null ? ` · ${fmtKm(t.start_km)}–${fmtKm(t.end_km)}` : ""}
+                          {fmtNum(t.distance_km, 1)} km{t.start_km != null && <> · <span className="nowrap">{fmtKm(t.start_km)}–{fmtKm(t.end_km)}</span></>}
                           {t.note ? ` · ${t.note}` : ""}{t.changes.length ? " · geändert" : ""}
                         </span>
                       </button>

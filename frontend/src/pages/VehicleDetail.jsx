@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
 import { LineChart } from "../components/charts.jsx";
@@ -18,10 +18,18 @@ const TABS = [
   ["", "Wartung"], ["tanken", "Tanken"], ["kosten", "Kosten"], ["fahrten", "Fahrten"], ["reifen", "Reifen"], ["fehler", "Fehlercodes"], ["obd", "OBD"], ["daten", "Daten"],
 ];
 
+// Auf schmalen Bildschirmen scrollt die Tab-Leiste; der aktive Tab soll sichtbar sein.
+function keepActiveTabVisible(nav) {
+  const a = nav?.querySelector("a.active");
+  if (a && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+}
+
 export default function VehicleDetail() {
   const { id, tab = "" } = useParams();
   const { capture } = useData();
   const { data: v, error, reload } = useLoad(() => api.get(`/vehicles/${id}`), [id]);
+  const tabsRef = useRef(null);
+  useEffect(() => keepActiveTabVisible(tabsRef.current), [tab, v]);
   if (!v) return <Loading error={error} />;
   const captureKind = { tanken: "fuel", kosten: "expense", fehler: "dtc" }[tab] ?? "service";
   return (
@@ -39,7 +47,7 @@ export default function VehicleDetail() {
           {!v.sold && v.access !== "view" && <button className="btn primary" onClick={() => capture(captureKind, { vehicleId: v.id })}><Icon name="plus" size={18} /> Erfassen</button>}
         </div>
       </div>
-      <nav className="tabs" aria-label="Bereiche">
+      <nav className="tabs" aria-label="Bereiche" ref={tabsRef}>
         {TABS.map(([t, label]) => (
           <NavLink key={t} to={`/vehicles/${v.id}${t ? "/" + t : ""}`} end className={() => (tab === t ? "active" : "")}>{label}</NavLink>
         ))}
@@ -344,7 +352,7 @@ function TireTab({ v }) {
       {active.length === 0 ? <div className="empty"><h3>Noch keine Reifen</h3><p>Leg Sommer- und Wintersatz an, dann zählt CarHelper die Kilometer je Satz und erinnert an Profil und Alter.</p></div> : (
         <ul className="rows">
           {active.map((t) => (
-            <li key={t.id} className="row" style={{ gridTemplateColumns: "auto 1fr auto" }}>
+            <li key={t.id} className="row tire-row">
               <span className="type-dot"><Icon name="tire" size={18} /></span>
               <span className="main-col">
                 <span className="title">{t.name}</span> {t.mounted && <span className="badge">montiert</span>}
@@ -354,7 +362,7 @@ function TireTab({ v }) {
                 </span>
                 {t.notes.map((n) => <span key={n} className="sub" style={{ display: "block" }}><Status status={t.status} label={n} /></span>)}
               </span>
-              <span className="right" style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <span className="right tire-actions">
                 <button className="btn small" onClick={() => setAction({ type: t.mounted ? "unmount" : "mount", tire: t })}>{t.mounted ? "Abmontieren" : "Montieren"}</button>
                 <button className="btn small" onClick={() => setAction({ type: "tread", tire: t })}>Profil messen</button>
                 <button className="btn small ghost" onClick={() => setEdit(t)}>Bearbeiten</button>

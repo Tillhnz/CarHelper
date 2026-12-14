@@ -45,7 +45,7 @@ export default function VehicleFile() {
 
       <h2>Wartungsgeschichte</h2>
       {data.services.length === 0 ? <p className="muted">Keine Einträge.</p> : (
-        <table className="data">
+        <div className="table-wrap"><table className="data">
           <thead><tr><th>Datum</th><th className="r">km</th><th>Arbeiten</th><th>Werkstatt</th><th className="r">Kosten</th></tr></thead>
           <tbody>
             {data.services.map((s) => (
@@ -56,11 +56,11 @@ export default function VehicleFile() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
 
       <h2>Stand des Wartungsplans</h2>
-      <table className="data">
+      <div className="table-wrap"><table className="data">
         <thead><tr><th>Punkt</th><th>Intervall</th><th>Zuletzt</th><th>Als Nächstes</th></tr></thead>
         <tbody>
           {data.plan.filter((it) => it.status !== "unknown" && it.status !== "nointerval" && it.key !== "insurance").map((it) => (
@@ -71,11 +71,11 @@ export default function VehicleFile() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
 
       {data.tires.length > 0 && <>
         <h2>Reifen</h2>
-        <table className="data">
+        <div className="table-wrap"><table className="data">
           <thead><tr><th>Satz</th><th>Reifen</th><th>DOT</th><th className="r">gefahren</th><th className="r">Profil</th></tr></thead>
           <tbody>
             {data.tires.map((t) => (
@@ -87,15 +87,15 @@ export default function VehicleFile() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </>}
 
       {data.dtcs.length > 0 && <>
         <h2>Fehlercodes</h2>
-        <table className="data">
+        <div className="table-wrap"><table className="data">
           <thead><tr><th>Datum</th><th>Code</th><th>Beschreibung</th><th>Stand</th></tr></thead>
           <tbody>{data.dtcs.map((d) => <tr key={d.id}><td>{fmtDate(d.date)}</td><td>{d.code}</td><td>{d.description ?? "–"}</td><td>{DTC[d.status]}</td></tr>)}</tbody>
-        </table>
+        </table></div>
       </>}
 
       <h2>Verbrauch und Kosten</h2>
